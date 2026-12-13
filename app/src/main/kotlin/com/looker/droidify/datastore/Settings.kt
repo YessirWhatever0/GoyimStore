@@ -48,8 +48,8 @@ data class Settings(
     val homeScreenSwiping: Boolean = true,
     val enabledRepoIds: Set<Int> = emptySet(),
     val deleteApkOnInstall: Boolean = false,
-    val dlStatsEnabled: Boolean = true,
-    val rbLogsEnabled: Boolean = true,
+    val dlStatsEnabled: Boolean = false,
+    val rbLogsEnabled: Boolean = false,
 )
 
 @OptIn(ExperimentalSerializationApi::class)

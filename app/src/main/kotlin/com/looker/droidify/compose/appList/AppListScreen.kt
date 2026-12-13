@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,7 +87,7 @@ fun AppListScreen(
                 onNavigateToRepos = onNavigateToRepos,
                 onNavigateToSettings = onNavigateToSettings,
                 title = {
-                    Text("Droid-ify")
+                    Text(stringResource(R.string.application_name))
                 },
             )
         },
@@ -320,6 +321,13 @@ private fun AppItem(
                         .widthIn(max = 96.dp)
                         .background(color = backgroundColor, shape = MaterialTheme.shapes.small)
                         .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+            if (app.ruStoreBuild) {
+                Text(
+                    text = stringResource(R.string.rustore_warning_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
                 )
             }
             app.summary?.let {

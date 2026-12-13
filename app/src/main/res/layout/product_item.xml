@@ -3,12 +3,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="72dp"
+    android:layout_height="wrap_content"
+    android:minHeight="72dp"
     android:layout_marginHorizontal="@dimen/shape_margin_medium">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="72dp"
+        android:paddingVertical="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="10dp">
@@ -55,6 +58,16 @@
                     android:textAppearance="?textAppearanceLabelMedium" />
 
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/build_warning"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rustore_warning_title"
+                android:textAppearance="?textAppearanceLabelMedium"
+                android:textColor="?attr/colorTertiary"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/summary"

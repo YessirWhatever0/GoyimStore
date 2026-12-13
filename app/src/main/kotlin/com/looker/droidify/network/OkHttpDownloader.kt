@@ -1,11 +1,13 @@
 package com.looker.droidify.network
 
+import com.looker.droidify.model.Repository
 import com.looker.droidify.network.header.inRange
 import java.io.File
 import java.io.IOException
 import java.net.ConnectException
 import java.net.HttpURLConnection.HTTP_NOT_MODIFIED
 import java.net.SocketTimeoutException
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -17,11 +19,14 @@ import okio.BufferedSink
 import okio.BufferedSource
 import okio.appendingSink
 import okio.buffer
+import okio.sink
 
 internal class OkHttpDownloader(
     private val client: OkHttpClient,
     private val dispatcher: CoroutineDispatcher,
 ) : Downloader {
+    // An evicted, content-addressed APK can take up to 75 seconds to re-verify.
+    private val refillClient by lazy { client.newBuilder().readTimeout(90, TimeUnit.SECONDS).build() }
 
     override suspend fun headCall(
         url: String,
@@ -45,14 +50,27 @@ internal class OkHttpDownloader(
                 if (fileSize > 0) inRange(fileSize)
                 headers()
             }.build()
-            client.newCall(request).execute().use { response ->
+            val downloadClient = if (url.startsWith(Repository.STORE_ADDRESS + "/") && url.endsWith(".apk")) {
+                refillClient
+            } else {
+                client
+            }
+            downloadClient.newCall(request).execute().use { response ->
                 val networkResponse = response.asNetworkResponse()
                 if (networkResponse !is NetworkResponse.Success) return@use networkResponse
 
-                target.appendingSink().buffer().use { sink ->
+                if (response.code == HTTP_NOT_MODIFIED) return@use networkResponse
+                val resume = response.code == 206
+                if (resume && response.header("Content-Range")?.startsWith("bytes $fileSize-") != true) {
+                    target.delete()
+                    throw IOException("Unexpected download range")
+                }
+                // A server or redirected CDN may ignore the Range request and send the full file.
+                val destination = if (resume) target.appendingSink() else target.sink()
+                destination.buffer().use { sink ->
                     response.body.source().copyTo(
                         sink = sink,
-                        alreadyRead = fileSize,
+                        alreadyRead = if (resume) fileSize else 0L,
                         contentLength = response.body.contentLength().takeIf { it >= 0 },
                         block = block,
                     )

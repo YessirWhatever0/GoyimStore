@@ -1,11 +1,3 @@
-Funkciók:
+A GoyimStore segítségével kereshet a RuStore-ban, és F-Droid-tárolókat adhat hozzá. A kiszolgáló naponta ellenőrzi a frissítéseket.
 
- • Alkalmazások böngészése és telepítése F-Droid-tárolókból
- • Alkalmazások automatikus frissítése a háttérben
- • Többféle telepítési mód (Session, Root, Shizuku)
- • Egyéni tárolók hozzáadása egyetlen érintéssel
- • A kezdeti szinkronizálás után teljesen offline is működik
-
- 63 nyelven érhető el, többek között angolul, németül, franciául, spanyolul és kínaiul.
-
- Copyleft szabad szoftver, GPLv3 vagy újabb licenc alatt.
+Kezeljen minden RuStore-ból származó kiadást zárt forrásúként, még ha a forráskód nyilvános is. Nem ellenőriztük, hogy az APK megfelel-e a forráskódnak. Rosszindulatú kódot tartalmazhat.

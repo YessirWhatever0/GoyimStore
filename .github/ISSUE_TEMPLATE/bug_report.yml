@@ -14,9 +14,9 @@ body:
       label: Guidelines
       description: Confirm before submitting
       options:
-        - label: I have searched the issue tracker for [open](https://github.com/Droid-ify/client/issues) and [closed](https://github.com/Droid-ify/client/issues?q=is%3Aissue+is%3Aclosed) issues that are related to the bug report I want to file, without success.
+        - label: I have searched the issue tracker for [open](https://github.com/YessirWhatever0/GoyimStore/issues) and [closed](https://github.com/YessirWhatever0/GoyimStore/issues?q=is%3Aissue+is%3Aclosed) issues that are related to the bug report I want to file, without success.
           required: true
-        - label: I'm on the [latest](https://github.com/Droid-ify/client/releases/latest) released version.
+        - label: I'm on the [latest](https://goyimstore.whtwr.me/) released version.
           required: true
 
   - type: textarea
@@ -71,7 +71,7 @@ body:
   - type: input
     id: app-version
     attributes:
-      label: Droid-ify version
+      label: GoyimStore version
       description: Check in Settings -> Credits
       placeholder: e.g. v0.7.6
     validations:

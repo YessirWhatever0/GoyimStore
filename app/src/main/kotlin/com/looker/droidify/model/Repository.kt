@@ -18,6 +18,13 @@ data class Repository(
     val authentication: String,
 ) {
 
+    val isGoyimStore: Boolean
+        get() = address.trimEnd('/') == STORE_ADDRESS &&
+            fingerprint.equals(STORE_FINGERPRINT, ignoreCase = true)
+
+    fun isRuStoreApp(packageName: String): Boolean =
+        isGoyimStore && packageName != STORE_PACKAGE
+
     fun edit(address: String, fingerprint: String, authentication: String): Repository {
         val isAddressChanged = this.address != address
         val isFingerprintChanged = this.fingerprint != fingerprint
@@ -64,6 +71,11 @@ data class Repository(
             fingerprint: String,
             authentication: String,
         ): Repository {
+            if (address.trimEnd('/') == STORE_ADDRESS &&
+                (fingerprint.isEmpty() || fingerprint.equals(STORE_FINGERPRINT, ignoreCase = true))
+            ) {
+                return defaultRepositories.first().copy(authentication = authentication)
+            }
             val name = try {
                 URL(address).let { "${it.host}${it.path}" }
             } catch (e: Exception) {
@@ -87,14 +99,24 @@ data class Repository(
             )
         }
 
+        const val STORE_PACKAGE = "me.whtwr.goyimstore"
+        const val STORE_ADDRESS = "https://goyimstore.whtwr.me/fdroid/repo"
+        const val STORE_FINGERPRINT = "6240C2CF6614C4B8CABB31B93CD2BD53943F1A1CA1C7FFAEB0406E6A46D7ABA5"
+
         val defaultRepositories = listOf(
+            defaultRepository(
+                address = STORE_ADDRESS,
+                name = "GoyimStore",
+                description = "RuStore apps, checked daily. Treat these builds as closed source. They may contain malicious code.",
+                enabled = true,
+                fingerprint = STORE_FINGERPRINT,
+            ),
             defaultRepository(
                 address = "https://f-droid.org/repo",
                 name = "F-Droid",
                 description = "The official F-Droid Free Software repos" +
                     "itory. Everything in this repository is always buil" +
                     "t from the source code.",
-                enabled = true,
                 fingerprint = "43238D512C1E5EB2D6569F4A3AFBF5523418B82E0A3ED1552770ABB9A9C9CCAB",
             ),
             defaultRepository(
@@ -132,7 +154,6 @@ data class Repository(
                     " from the responsible repositories. At thi" +
                     "s moment I cannot give guarantees on regular updates" +
                     " for all of them, though most are checked multiple times a week.",
-                enabled = true,
                 fingerprint = "3BF0D6ABFEAE2F401707B6D966BE743BF0EEE49C2561B9BA39073711F628937A",
             ),
             defaultRepository(

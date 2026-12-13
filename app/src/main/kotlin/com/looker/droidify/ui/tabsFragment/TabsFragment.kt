@@ -40,6 +40,7 @@ import com.looker.droidify.model.ProductItem
 import com.looker.droidify.service.Connection
 import com.looker.droidify.service.SyncService
 import com.looker.droidify.ui.ScreenFragment
+import com.looker.droidify.ui.confirmRuStoreInstall
 import com.looker.droidify.ui.appList.AppListFragment
 import com.looker.droidify.utility.common.device.Huawei
 import com.looker.droidify.utility.common.extension.dp
@@ -158,6 +159,7 @@ class TabsFragment : ScreenFragment() {
 
         mainActivity.onToolbarCreated(toolbar)
         toolbar.title = getString(stringRes.application_name)
+        toolbar.setLogo(R.drawable.ic_store_mark)
         // Move focus from SearchView to Toolbar
         toolbar.isFocusable = true
 
@@ -466,7 +468,18 @@ class TabsFragment : ScreenFragment() {
     internal fun selectUpdates() = selectUpdatesInternal(true)
 
     internal fun updateAll() {
-        lifecycleScope.launch { syncConnection.binder?.updateAllApps() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val binder = syncConnection.binder ?: return@launch
+            val updates = binder.availableUpdates()
+            val stores = Database.RepositoryAdapter.getAll().associateBy { it.id }
+            if (updates.any { stores[it.repositoryId]?.isRuStoreApp(it.packageName) == true }) {
+                requireContext().confirmRuStoreInstall {
+                    lifecycleScope.launch { binder.updateAllApps(updates) }
+                }
+            } else {
+                binder.updateAllApps(updates)
+            }
+        }
     }
 
     private fun updateUpdateNotificationBlocker(activeSource: AppListFragment.Source) {

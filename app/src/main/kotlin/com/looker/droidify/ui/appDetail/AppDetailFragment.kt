@@ -36,6 +36,7 @@ import com.looker.droidify.model.findSuggested
 import com.looker.droidify.service.Connection
 import com.looker.droidify.service.DownloadService
 import com.looker.droidify.ui.Message
+import com.looker.droidify.ui.confirmRuStoreInstall
 import com.looker.droidify.ui.MessageDialog
 import com.looker.droidify.ui.ScreenFragment
 import com.looker.droidify.ui.appDetail.AppDetailViewModel.Companion.ARG_PACKAGE_NAME
@@ -304,8 +305,8 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
             if (canLaunch) add(Action.LAUNCH)
             if (installed != null) add(Action.DETAILS)
             if (canUninstall) add(Action.UNINSTALL)
-            add(Action.SHARE)
-            add(Action.SOURCE)
+            if (product != null) add(Action.SHARE)
+            if (!product?.source.isNullOrBlank()) add(Action.SOURCE)
         }
 
         val primaryAction = when {
@@ -396,7 +397,7 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
             this.downloading = isActive
             updateButtons()
         }
-        if (state.currentItem is DownloadService.State.Success && isResumed) {
+        if (isCompleted && state.currentItem is DownloadService.State.Success && isResumed) {
             viewModel.installPackage(
                 state.currentItem.packageName,
                 state.currentItem.release.cacheFileName,
@@ -423,11 +424,15 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
                     ).show()
                     return
                 }
-                downloadConnection.startUpdate(
-                    packageName = viewModel.packageName,
-                    installedItem = installed?.installedItem,
-                    products = products,
-                )
+                val current = installed?.installedItem
+                val selected = products.findSuggested(current) ?: return
+                confirmDownload(selected.second) {
+                    downloadConnection.startUpdate(
+                        packageName = viewModel.packageName,
+                        installedItem = current,
+                        products = listOf(selected),
+                    )
+                }
             }
 
             AppDetailAdapter.Action.LAUNCH -> {
@@ -463,7 +468,7 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
             }
 
             AppDetailAdapter.Action.SHARE -> {
-                val repo = products[0].second
+                val repo = products.findSuggested(installed?.installedItem)?.second ?: return
                 val address = when {
                     "https://f-droid.org/repo" in repo.mirrors ->
                         "https://f-droid.org/packages/${viewModel.packageName}/"
@@ -483,7 +488,8 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
             }
 
             AppDetailAdapter.Action.SOURCE -> {
-                val link = products[0].first.source
+                val link = products.findSuggested(installed?.installedItem)?.first?.source
+                    ?.takeIf { it.isNotBlank() } ?: return
                 context?.openLink(link)
             }
         }
@@ -594,7 +600,8 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
         val productRepository = products.firstOrNull { (product, _) ->
             product.releases.any { it == release }
         }
-        if (productRepository != null) {
+        if (productRepository == null) return
+        confirmDownload(productRepository.second) {
             downloadConnection.binder?.enqueue(
                 viewModel.packageName,
                 productRepository.first.name,
@@ -602,6 +609,14 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
                 release,
                 installedItem != null,
             )
+        }
+    }
+
+    private fun confirmDownload(repository: Repository, download: () -> Unit) {
+        if (repository.isRuStoreApp(viewModel.packageName)) {
+            requireContext().confirmRuStoreInstall(download)
+        } else {
+            download()
         }
     }
 

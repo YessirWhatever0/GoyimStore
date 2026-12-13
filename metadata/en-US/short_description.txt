@@ -1,1 +1,1 @@
-Clutterfree F-Droid client
+Search RuStore and signed F-Droid repositories

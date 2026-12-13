@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rustore_warning_title">Считайте код закрытым</string>
+    <string name="rustore_warning_body">Сборка из RuStore может содержать вредоносный код. Соответствие исходному коду не проверено.</string>
+    <string name="rustore_warning_detail">Сборки из RuStore могут содержать вредоносный код. Даже если исходный код опубликован, GoyimStore не проверял соответствие APK этому коду. Цифровая подпись не гарантирует безопасность.\n\nПродолжайте, только если доверяете разработчику. Проверяйте разрешения, которые запрашивает Android.</string>
+    <string name="rustore_sensitive_permissions">Заявлены чувствительные разрешения. Проверьте список ниже.</string>
+    <string name="rustore_continue">Продолжить</string>
+</resources>

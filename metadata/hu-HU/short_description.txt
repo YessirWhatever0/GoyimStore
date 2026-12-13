@@ -1,1 +1,1 @@
-Letisztult F-Droid-kliens
+Keresés a RuStore-ban és az aláírt F-Droid-tárolókban

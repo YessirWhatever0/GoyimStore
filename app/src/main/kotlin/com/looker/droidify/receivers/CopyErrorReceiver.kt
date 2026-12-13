@@ -3,13 +3,14 @@ package com.looker.droidify.receivers
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.looker.droidify.BuildConfig
 import com.looker.droidify.utility.common.extension.copyToClipboard
 import com.looker.droidify.utility.common.extension.notificationManager
 
 class CopyErrorReceiver : BroadcastReceiver() {
 
     companion object {
-        const val ACTION_COPY_ERROR = "com.looker.droidify.intent.action.COPY_ERROR"
+        const val ACTION_COPY_ERROR = "${BuildConfig.APPLICATION_ID}.intent.action.COPY_ERROR"
         const val EXTRA_ERROR_DETAILS = "error_details"
         const val EXTRA_NOTIFICATION_TAG = "notification_tag"
         const val EXTRA_NOTIFICATION_ID = "notification_id"

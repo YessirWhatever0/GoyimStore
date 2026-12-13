@@ -7,6 +7,7 @@ import android.content.pm.PermissionInfo
 import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
@@ -167,7 +168,7 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
         LINKS, DONATES, PERMISSIONS, VERSIONS
     }
 
-    private enum class TextType { DESCRIPTION, ANTI_FEATURES, CHANGES }
+    private enum class TextType { WARNING, DESCRIPTION, ANTI_FEATURES, CHANGES }
 
     private enum class LinkType(
         val iconResId: Int,
@@ -367,6 +368,7 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
         class ReleaseItem(
             val repository: Repository,
             val release: Release,
+            val ruStoreBuild: Boolean,
             val selectedRepository: Boolean,
             val showSignature: Boolean,
             val reproducible: Reproducible,
@@ -572,6 +574,7 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
         val status = itemView.findViewById<TextView>(R.id.installation_status)!!
         val rbBadge = itemView.findViewById<ImageView>(R.id.rb_badge)!!
         val source = itemView.findViewById<TextView>(R.id.source)!!
+        val buildWarning = itemView.findViewById<TextView>(R.id.build_warning)!!
         val added = itemView.findViewById<TextView>(R.id.added)!!
         val size = itemView.findViewById<TextView>(R.id.size)!!
         val signature = itemView.findViewById<TextView>(R.id.signature)!!
@@ -758,6 +761,16 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
             downloads,
         )
 
+        if (productRepository.second.isRuStoreApp(packageName)) {
+            items += Item.TextItem(
+                TextType.WARNING,
+                buildSpannedString {
+                    bold { append(context.getString(stringRes.rustore_warning_title)) }
+                    append("\n")
+                    append(context.getString(stringRes.rustore_warning_body))
+                },
+            )
+        }
         items += Item.DownloadStatusItem
         items += Item.InstallButtonItem
 
@@ -892,6 +905,9 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
 
         val antiFeatures = productRepository.first.antiFeatures.map {
             when (it) {
+                "ClosedSourceBuild" -> context.getString(stringRes.rustore_warning_title)
+                "UnreviewedBuild" -> context.getString(stringRes.rustore_warning_body)
+                "SensitivePermissions" -> context.getString(stringRes.rustore_sensitive_permissions)
                 "Ads" -> context.getString(stringRes.has_advertising)
                 "ApplicationDebuggable" -> context.getString(stringRes.compiled_for_debugging)
                 "DisabledAlgorithm" -> context.getString(stringRes.signed_using_unsafe_algorithm)
@@ -1068,7 +1084,7 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
             }
 
         val versionsWithMultiSignature = compatibleReleasePairs
-            .filterNot { release?.signature?.isEmpty() == true }
+            .filter { (release, _) -> release.signature.isNotEmpty() }
             .map { (release, _) -> release.versionCode to release.signature }
             .distinct()
             .groupBy { it.first }
@@ -1077,12 +1093,15 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
 
         val releaseItems = compatibleReleasePairs
             .map { (release, repository) ->
+                val ruStoreBuild = repository.isRuStoreApp(packageName)
                 Item.ReleaseItem(
                     repository = repository,
                     release = release,
+                    ruStoreBuild = ruStoreBuild,
                     selectedRepository = repository.id == productRepository.second.id,
-                    showSignature = release.versionCode in versionsWithMultiSignature,
-                    reproducible = rblogs.find { it.hash == release.hash }.toReproducible(),
+                    showSignature = ruStoreBuild || release.versionCode in versionsWithMultiSignature,
+                    reproducible = if (ruStoreBuild) Reproducible.NO_DATA
+                        else rblogs.find { it.hash == release.hash }.toReproducible(),
                 )
             }
             .sortedByDescending { it.release.versionCode }
@@ -1601,7 +1620,23 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
             ViewType.TEXT -> {
                 holder as TextViewHolder
                 item as Item.TextItem
-                holder.text.text = item.text
+                val warning = item.textType == TextType.WARNING
+                with(holder.text) {
+                    text = item.text
+                    background = if (warning) {
+                        GradientDrawable().apply {
+                            cornerRadius = 16.dp.toFloat()
+                            setColor(context.getColorFromAttr(MaterialR.attr.colorTertiaryContainer))
+                        }
+                    } else {
+                        null
+                    }
+                    setTextColor(context.getColorFromAttr(
+                        if (warning) MaterialR.attr.colorOnTertiaryContainer else MaterialR.attr.colorOnSurface,
+                    ))
+                    val margin = if (warning) 16.dp else 0
+                    (layoutParams as RecyclerView.LayoutParams).setMargins(margin, 0, margin, margin / 2)
+                }
             }
 
             ViewType.LINK -> {
@@ -1766,6 +1801,7 @@ class AppDetailAdapter(private val callbacks: Callbacks) :
 
                 holder.source.text =
                     context.getString(stringRes.provided_by_FORMAT, item.repository.name)
+                holder.buildWarning.isVisible = item.ruStoreBuild
                 holder.added.text = formatDate(item.release.added)
                 holder.size.text = DataSize(item.release.size).toString()
                 holder.signature.isVisible =

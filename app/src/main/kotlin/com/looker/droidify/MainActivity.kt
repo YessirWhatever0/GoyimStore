@@ -26,6 +26,7 @@ import com.looker.droidify.datastore.get
 import com.looker.droidify.installer.InstallManager
 import com.looker.droidify.installer.model.InstallItem
 import com.looker.droidify.ui.appDetail.AppDetailFragment
+import com.looker.droidify.ui.appDetail.AppDetailViewModel.Companion.ARG_PACKAGE_NAME
 import com.looker.droidify.ui.favourites.FavouritesFragment
 import com.looker.droidify.ui.repository.EditRepositoryFragment
 import com.looker.droidify.ui.repository.RepositoriesFragment
@@ -58,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         private const val STATE_FRAGMENT_STACK = "fragmentStack"
         const val ACTION_UPDATES = "${BuildConfig.APPLICATION_ID}.intent.action.UPDATES"
         const val ACTION_INSTALL = "${BuildConfig.APPLICATION_ID}.intent.action.INSTALL"
+        const val INSTALL_NOTIFICATION = "${BuildConfig.APPLICATION_ID}.InstallNotification"
         const val EXTRA_CACHE_FILE_NAME =
             "${BuildConfig.APPLICATION_ID}.intent.extra.CACHE_FILE_NAME"
     }
@@ -270,6 +272,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             ACTION_INSTALL -> {
+                if (intent.component?.className != INSTALL_NOTIFICATION) return
                 val packageName = intent.getInstallPackageName
                 if (!packageName.isNullOrEmpty()) {
                     navigateProduct(packageName)
@@ -286,7 +289,9 @@ class MainActivity : AppCompatActivity() {
                 when (val deeplink = intent.deeplinkType()) {
                     is DeeplinkType.AppDetail -> {
                         val fragment = currentFragment
-                        if (fragment !is AppDetailFragment) {
+                        if (fragment !is AppDetailFragment ||
+                            fragment.arguments?.getString(ARG_PACKAGE_NAME) != deeplink.packageName
+                        ) {
                             navigateProduct(deeplink.packageName, deeplink.repoAddress)
                         }
                     }

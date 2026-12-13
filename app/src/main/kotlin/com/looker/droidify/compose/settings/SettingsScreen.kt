@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
+import com.looker.droidify.ui.confirmRuStoreInstall
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.cleanUpIntervals
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.localeCodesList
@@ -49,12 +50,11 @@ import java.util.*
 import kotlin.time.Duration
 
 private const val BACKUP_MIME_TYPE = "application/json"
-private const val SETTINGS_BACKUP_NAME = "droidify_settings"
-private const val REPO_BACKUP_NAME = "droidify_repos"
+private const val SETTINGS_BACKUP_NAME = "goyimstore_settings"
+private const val REPO_BACKUP_NAME = "goyimstore_repos"
 private const val CUSTOM_BUTTONS_BACKUP_NAME = "custom_buttons"
 
 private const val FOXY_DROID_TITLE = "FoxyDroid"
-private const val FOXY_DROID_URL = "https://github.com/kitsunyan/foxy-droid"
 private const val DROID_IFY_TITLE = "Droid-ify"
 private const val DROID_IFY_URL = "https://github.com/Droid-ify/client"
 
@@ -185,7 +185,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.auto_update),
                     description = stringResource(R.string.auto_update_apps),
                     checked = settings.autoUpdate,
-                    onCheckedChange = viewModel::setAutoUpdate,
+                    onCheckedChange = { enabled ->
+                        if (enabled) {
+                            context.confirmRuStoreInstall { viewModel.setAutoUpdate(true) }
+                        } else {
+                            viewModel.setAutoUpdate(false)
+                        }
+                    },
                 )
             }
 
@@ -377,8 +383,8 @@ fun SettingsScreen(
             item {
                 ActionSettingItem(
                     title = stringResource(R.string.special_credits),
-                    description = FOXY_DROID_TITLE,
-                    onClick = { context.openLink(FOXY_DROID_URL) },
+                    description = "$DROID_IFY_TITLE · $FOXY_DROID_TITLE",
+                    onClick = { context.openLink(DROID_IFY_URL) },
                 )
             }
 
@@ -389,9 +395,9 @@ fun SettingsScreen(
                         .versionName!!
                 }
                 ActionSettingItem(
-                    title = DROID_IFY_TITLE,
+                    title = stringResource(R.string.application_name),
                     description = currentVersion,
-                    onClick = { context.openLink(DROID_IFY_URL) },
+                    onClick = { context.openLink("https://github.com/YessirWhatever0/GoyimStore") },
                 )
             }
         }

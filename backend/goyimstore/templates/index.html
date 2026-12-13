@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102343">
+  <title>GoyimStore · Android apps from RuStore</title>
+  <meta name="description" content="Search RuStore apps and add a signed repository to F-Droid or Droid-ify. Treat RuStore builds as closed source.">
+  <meta property="og:title" content="GoyimStore">
+  <meta property="og:description" content="Android apps from RuStore in a signed F-Droid repository.">
+  <meta property="og:image" content="{{ url_for('static', filename='icon.png', _external=True, _scheme='https') }}">
+  <link rel="icon" href="/static/icon.png">
+  <link rel="stylesheet" href="/static/store.css">
+  <script src="/static/store.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img src="/static/icon.png" width="46" height="46" alt="">GoyimStore</a>
+    <a class="source" href="https://github.com/YessirWhatever0/GoyimStore">Source code ↗</a>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <h1>RuStore apps<br>for <span>Android.</span></h1>
+        <p>Get GoyimStore or add this signed repository to F-Droid or Droid-ify. We check for new versions daily.</p>
+        <div class="actions">
+          {% if client %}<a class="button" href="/GoyimStore.apk">Download GoyimStore ↓</a>{% endif %}
+          <a class="button {% if client %}secondary{% endif %}" href="{{ deep_link }}">Add to F-Droid</a>
+        </div>
+        {% if client %}<small>Version {{ client.versionName }} · {{ "%.1f"|format(client.size / 1000000) }} MB · Android 6+</small>{% endif %}
+      </div>
+      <figure><img src="/repo.svg" width="158" height="158" alt="QR code for the repository with its signing fingerprint"><figcaption>Scan to add the repo</figcaption></figure>
+    </section>
+    <section class="repo">
+      <div class="copyrow">
+        <code>{{ repository }}</code>
+        <button data-url="{{ url }}" id="copy">Copy with fingerprint</button>
+      </div>
+      <p class="sync">In Droid-ify, tap <strong>Sync repositories</strong> after adding the URL to load the name and icon.</p>
+      <details>
+        <summary>Repository signing fingerprint</summary>
+        <code>{{ fingerprint }}</code>
+      </details>
+    </section>
+    <aside><strong>Treat RuStore builds as closed source.</strong> Even when source code is public, we haven’t verified that these APKs match it. They may contain malicious code. Review permissions before installing.</aside>
+    <section id="catalog">
+      <h2>Find an app</h2>
+      <p>Search by name or package ID. Choose <strong>Add to repo</strong> to prepare a standalone APK for F-Droid, then sync your client. GoyimStore can download directly without this step.</p>
+      <form method="get" action="/#catalog" role="search">
+        <input aria-label="App name or package ID" type="search" name="q" minlength="2" maxlength="210" placeholder="Mir Pay or ru.nspk.mirpay" required value="{{ term }}">
+        <button type="submit" class="button">Search</button>
+      </form>
+      {% if term and not apps %}<p>No matching apps. Try another name or package ID.</p>{% endif %}
+      {% for item in apps %}
+      <article data-package="{{ item.package }}">
+        <img src="{{ item.icon or '/static/icon.png' }}" width="52" height="52" loading="lazy" alt="">
+        <div>
+          <h3>{{ item.name }}</h3>
+          <div class="warning">Treat as closed source · Potentially harmful</div>
+          <small>{{ item.package }} · Build {{ item.versionCode }}</small>
+          <div class="status" role="status">{% if item.status == 'published' %}In the repository{% elif item.status == 'unavailable' %}Unavailable for now{% elif item.status in ['verified','queued'] %}Preparing APK…{% endif %}</div>
+        </div>
+        {% if item.status == 'published' %}<a class="download" href="{{ item.url }}">APK ↓</a>
+        {% elif item.status != 'unavailable' %}<button class="prepare" data-status="{{ item.status }}">Add to repo</button>{% endif %}
+        <details>
+          <summary>Signing certificate and direct download</summary>
+          {% if item.warnings.get('SensitivePermissions') %}<p>{{ item.warnings.SensitivePermissions['en-US'] }}</p>{% endif %}
+          <p>Expected signing certificate (SHA-256)</p>
+          <code>{{ item.signer }}</code>
+          <p>RuStore may return an APK or a ZIP archive. The direct link bypasses the repository’s APK checks. Verify the package, version and signing certificate before installing.</p>
+          <a href="{{ item.archiveUrl }}" rel="noreferrer">Download from RuStore ↗</a>
+        </details>
+      </article>
+      {% endfor %}
+    </section>
+    <footer>GoyimStore is an independent fork of <a href="https://github.com/Droid-ify/client">Droid-ify</a>. It is unaffiliated with RuStore or F-Droid.</footer>
+  </main>
+</body>
+</html>

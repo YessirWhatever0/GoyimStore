@@ -6,7 +6,7 @@ type: feature
 body:
   - type: markdown
     attributes:
-      value: Feature request for Droid-ify
+      value: Feature request for GoyimStore
 
   - type: checkboxes
     id: checklist
@@ -14,11 +14,7 @@ body:
       label: Guidelines
       description: Confirm before submitting
       options:
-        - label: I have searched the issue tracker for [open](https://github.com/Droid-ify/client/issues) and [closed](https://github.com/Droid-ify/client/issues?q=is%3Aissue+is%3Aclosed) issues that are similar to the feature request I want to file, without success.
-          required: true
-        - label: I'm not requesting app support for a specific repo — that's up to repo maintainers
-          required: true
-        - label: I understand this might not get built (Droid-ify is maintained by a single person)
+        - label: I have searched the issue tracker for [open](https://github.com/YessirWhatever0/GoyimStore/issues) and [closed](https://github.com/YessirWhatever0/GoyimStore/issues?q=is%3Aissue+is%3Aclosed) issues that are similar to the feature request I want to file, without success.
           required: true
 
   - type: textarea

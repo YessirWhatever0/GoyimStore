@@ -16,6 +16,7 @@ import com.looker.droidify.data.model.AppMinimal
 import com.looker.droidify.data.model.FilePath
 import com.looker.droidify.data.model.PackageName
 import com.looker.droidify.datastore.model.SortOrder
+import com.looker.droidify.model.Repository
 import com.looker.droidify.sync.v2.model.DefaultName
 import com.looker.droidify.sync.v2.model.Tag
 import kotlinx.coroutines.flow.Flow
@@ -64,6 +65,8 @@ interface AppDao {
             summary = it.summary,
             icon = FilePath(it.baseAddress, it.iconName),
             suggestedVersion = it.suggestedVersion ?: "",
+            ruStoreBuild = it.baseAddress.trimEnd('/') == Repository.STORE_ADDRESS &&
+                it.packageName != Repository.STORE_PACKAGE,
         )
     }
 

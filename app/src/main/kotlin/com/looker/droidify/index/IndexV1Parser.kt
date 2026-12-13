@@ -162,7 +162,12 @@ object IndexV1Parser {
     private const val KEY_REPO_VER = "version"
     private const val KEY_REPO_TIME = "timestamp"
 
-    fun parse(repositoryId: Long, inputStream: InputStream, callback: Callback) {
+    fun parse(
+        repositoryId: Long,
+        inputStream: InputStream,
+        callback: Callback,
+        catalog: Boolean = false,
+    ) {
         val jsonParser = Json.factory.createParser(inputStream)
         if (jsonParser.nextToken() != JsonToken.START_OBJECT) {
             jsonParser.illegal()
@@ -207,11 +212,11 @@ object IndexV1Parser {
                     }
 
                     key.array(DICT_PRODUCT) -> forEach(JsonToken.START_OBJECT) {
-                        val product = parseProduct(repositoryId)
+                        val product = parseProduct(repositoryId, catalog)
                         callback.onProduct(product)
                     }
 
-                    key.dictionary(DICT_RELEASE) -> forEachKey {
+                    !catalog && key.dictionary(DICT_RELEASE) -> forEachKey {
                         if (it.token == JsonToken.START_ARRAY) {
                             val packageName = it.key
                             val releases = collectNotNull(JsonToken.START_OBJECT) { parseRelease() }
@@ -225,6 +230,8 @@ object IndexV1Parser {
                 }
             }
         }
+        // Read through EOF for JarFile's signature verification, including trailing whitespace.
+        if (jsonParser.nextToken() != null) jsonParser.illegal()
     }
 
     private const val KEY_PRODUCT_PACKAGENAME = "packageName"
@@ -259,7 +266,8 @@ object IndexV1Parser {
     private const val KEY_PRODUCT_TV_SCREENSHOTS = "tvScreenshots"
     private const val KEY_PRODUCT_VIDEO = "video"
 
-    private fun JsonParser.parseProduct(repositoryId: Long): Product {
+    private fun JsonParser.parseProduct(repositoryId: Long, catalog: Boolean): Product {
+        var embeddedRelease: Release? = null
         var packageName = ""
         var nameFallback = ""
         var summaryFallback = ""
@@ -282,6 +290,7 @@ object IndexV1Parser {
         val localizedMap = mutableMapOf<String, Localized>()
         forEachKey { key ->
             when {
+                catalog && key.dictionary("release") -> embeddedRelease = parseRelease()
                 key.string(KEY_PRODUCT_PACKAGENAME) -> packageName = valueAsString
                 key.string(KEY_PRODUCT_NAME) -> nameFallback = valueAsString
                 key.string(KEY_PRODUCT_SUMMARY) -> summaryFallback = valueAsString
@@ -423,7 +432,7 @@ object IndexV1Parser {
             licenses = licenses,
             donates = donates.sortedWith(DonateComparator),
             screenshots = screenshots,
-            releases = emptyList(),
+            releases = if (catalog) listOf(requireNotNull(embeddedRelease)) else emptyList(),
         )
     }
 

@@ -1,0 +1,4 @@
+*
+!goyimstore/
+!goyimstore/**
+**/__pycache__

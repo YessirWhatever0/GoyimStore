@@ -192,11 +192,10 @@ class SyncService : ConnectionService<SyncService.Binder>() {
             }
         }
 
-        suspend fun updateAllApps() = withContext(Dispatchers.IO) {
-            val skipSignature = settingsRepository.getInitial().ignoreSignature
-            val updates = Database.ProductAdapter.getUpdates(skipSignature)
-            updateAllAppsInternal(updates)
-        }
+        suspend fun availableUpdates() =
+            Database.ProductAdapter.getUpdates(settingsRepository.getInitial().ignoreSignature)
+
+        suspend fun updateAllApps(updates: List<ProductItem>) = updateAllAppsInternal(updates)
 
         fun setUpdateNotificationBlocker(fragment: Fragment?) {
             updateNotificationBlockerFragment = fragment?.let(::WeakReference)
@@ -519,7 +518,10 @@ class SyncService : ConnectionService<SyncService.Binder>() {
         }
         val task = tasks.removeAt(0)
         val repository = Database.RepositoryAdapter.get(task.repositoryId)
-        if (repository == null || !repository.enabled) handleNextTask(isIndexModified, settings)
+        if (repository == null || !repository.enabled) {
+            handleNextTask(isIndexModified, settings)
+            return
+        }
         val lastStarted = started
         val newStarted = if (task.manual || lastStarted == Started.MANUAL) {
             Started.MANUAL
@@ -531,7 +533,7 @@ class SyncService : ConnectionService<SyncService.Binder>() {
             startServiceCompat()
             handleSetStarted()
         }
-        val initialState = State.Connecting(repository!!.name)
+        val initialState = State.Connecting(repository.name)
         publishForegroundState(true, initialState)
         lifecycleScope.launch {
             val downloadJob = downloadFile(
@@ -623,7 +625,7 @@ class SyncService : ConnectionService<SyncService.Binder>() {
         updates: List<ProductItem>,
     ) = withContext(Dispatchers.IO) {
         updates
-            // Update Droid-ify the last
+            // Update GoyimStore last
             .sortedBy { if (it.packageName == packageName) 1 else -1 }
             .map {
                 Database.InstalledAdapter.get(it.packageName, null) to

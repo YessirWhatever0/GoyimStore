@@ -1,10 +1,3 @@
-Cliente F-Droid no oficial con Diseño Material.
+Con GoyimStore podés buscar apps en RuStore y agregar repositorios de F-Droid. El servidor busca actualizaciones todos los días.
 
-Esta app es una Adaptación/Modificación Directa de Foxy-Droid.
-
-Características:
-
-* Estilo F-Droid Material
-* Sin cartas o animaciones inapropiadas
-* Sincronización rápida de repositorios
-* Componentes Android estándar y dependencias mínimas
+Tratá cada versión de RuStore como software de código cerrado, aunque el código fuente sea público. No verificamos si el APK coincide con ese código. Podría contener código malicioso.

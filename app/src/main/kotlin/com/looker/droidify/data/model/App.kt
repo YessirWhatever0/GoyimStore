@@ -82,6 +82,7 @@ data class AppMinimal(
     val summary: String?,
     val icon: FilePath?,
     val suggestedVersion: String,
+    val ruStoreBuild: Boolean = false,
 ) {
     val fallbackIcon: FilePath? = icon?.path?.let { current ->
         FilePath(current.substringBeforeLast("/") + "/icon.png")
@@ -95,4 +96,5 @@ fun App.minimal() = AppMinimal(
     summary = metadata.summary,
     icon = metadata.icon,
     suggestedVersion = metadata.suggestedVersionName,
+    ruStoreBuild = packages.orEmpty().any { "ClosedSourceBuild" in it.antiFeatures },
 )

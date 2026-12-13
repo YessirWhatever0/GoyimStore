@@ -1,11 +1,3 @@
-Funkcje:
+GoyimStore pozwala przeszukiwać RuStore i dodawać repozytoria F-Droid. Serwer codziennie sprawdza dostępność aktualizacji.
 
-• Przeglądanie i instalacja aplikacji z repozytoriów F-Droid
-• Automatyczne aktualizacje aplikacji w tle
-• Wiele metod instalacji (Session, Root, Shizuku)
-• Dodawanie niestandardowych repozytoriów jednym dotknięciem
-• Działanie całkowicie offline po początkowej synchronizacji
-
-Dostępny w 63 językach, w tym angielskim, niemieckim, francuskim, hiszpańskim i chińskim.
-
-Wolne oprogramowanie na licencji GPLv3+.
+Każdą wersję z RuStore traktuj jak oprogramowanie o zamkniętym kodzie, nawet gdy kod źródłowy jest publiczny. Nie sprawdziliśmy, czy plik APK odpowiada temu kodowi. Może zawierać złośliwy kod.

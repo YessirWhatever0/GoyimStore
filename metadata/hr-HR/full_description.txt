@@ -1,10 +1,3 @@
-Značajke:
-• Pregledavanje i instalacija aplikacija iz F-Droid repozitorija
-• Automatska aktualiziranja aplikacije u pozadini
-• Više načina instalacije (Session, Root, Shizuku)
-• Dodavanje vlastitih repozitorija jednim dodirom
-• Nakon početne sinkronizacije radi potpuno offline
+GoyimStore omogućuje pretraživanje RuStorea i dodavanje repozitorija F-Droida. Poslužitelj svaki dan provjerava ima li ažuriranja.
 
-Aplikacija je dostupna na 63 jezika, uključujući engleski, njemački, francuski, španjolski i kineski.
-
-Copyleft libre softver, licenziran pod GPLv3+.
+Svaku inačicu iz RuStorea smatrajte softverom zatvorenog koda, čak i kad je izvorni kod javan. Nismo provjerili odgovara li APK tom kodu. Može sadržavati zlonamjeran kod.

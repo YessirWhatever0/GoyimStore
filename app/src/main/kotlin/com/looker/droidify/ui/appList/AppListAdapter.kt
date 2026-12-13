@@ -40,6 +40,7 @@ class AppListAdapter(
     private inner class ProductViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val name = itemView.findViewById<TextView>(R.id.name)!!
         val status = itemView.findViewById<TextView>(R.id.status)!!
+        val buildWarning = itemView.findViewById<TextView>(R.id.build_warning)!!
         val summary = itemView.findViewById<TextView>(R.id.summary)!!
         val icon = itemView.findViewById<ShapeableImageView>(R.id.icon)!!
 
@@ -154,10 +155,10 @@ class AppListAdapter(
                 holder as ProductViewHolder
                 val productItem = getProductItem(position)
                 holder.name.text = productItem.name
-                holder.summary.text = productItem.summary
-                holder.summary.isVisible = productItem.summary.isNotEmpty() &&
-                    productItem.name != productItem.summary
                 val repository = repositories[productItem.repositoryId]
+                holder.buildWarning.isVisible = repository?.isRuStoreApp(productItem.packageName) == true
+                holder.summary.isVisible = productItem.summary.isNotBlank() && productItem.name != productItem.summary
+                holder.summary.text = productItem.summary
                 if (repository != null) {
                     val iconUrl = productItem.icon(view = holder.icon, repository = repository)
                     holder.icon.load(iconUrl) {

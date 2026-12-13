@@ -19,3 +19,21 @@ local.properties
 /core-datastore/build/
 /app/release/
 /.kotlin/
+
+# Private signing material and local GoyimStore data
+*.jks
+*.keystore
+*.p12
+*.pass
+*.key
+.env
+/backend/state/
+/backend/keys/
+/backend/client/
+/backend/requests/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+/dist/

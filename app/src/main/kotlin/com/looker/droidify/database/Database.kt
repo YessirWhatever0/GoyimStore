@@ -592,11 +592,17 @@ object Database {
         product.${Schema.Product.ROW_DATA_ITEM},"""
 
             if (searchQuery.isNotEmpty()) {
-                builder += """(((product.${Schema.Product.ROW_NAME} LIKE ? OR
-          product.${Schema.Product.ROW_SUMMARY} LIKE ?) * 7) |
-          ((product.${Schema.Product.ROW_PACKAGE_NAME} LIKE ?) * 3) |
-          (product.${Schema.Product.ROW_DESCRIPTION} LIKE ?)) AS ${Schema.Synthetic.ROW_MATCH_RANK},"""
-                builder %= List(4) { "%$searchQuery%" }
+                // Exact package IDs and titles should outrank mentions in another app's description.
+                builder += """CASE
+          WHEN product.${Schema.Product.ROW_PACKAGE_NAME} = ? THEN 6
+          WHEN product.${Schema.Product.ROW_NAME} LIKE ? ESCAPE '\' THEN 5
+          WHEN product.${Schema.Product.ROW_NAME} LIKE ? ESCAPE '\' THEN 4
+          WHEN product.${Schema.Product.ROW_PACKAGE_NAME} LIKE ? ESCAPE '\' THEN 3
+          WHEN product.${Schema.Product.ROW_SUMMARY} LIKE ? ESCAPE '\' THEN 2
+          WHEN product.${Schema.Product.ROW_DESCRIPTION} LIKE ? ESCAPE '\' THEN 1
+          ELSE 0 END AS ${Schema.Synthetic.ROW_MATCH_RANK},"""
+                val escaped = searchQuery.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                builder %= listOf(searchQuery, escaped) + List(4) { "%$escaped%" }
             } else {
                 builder += "0 AS ${Schema.Synthetic.ROW_MATCH_RANK},"
             }
@@ -647,8 +653,10 @@ object Database {
             }
 
             when (order) {
-                SortOrder.UPDATED -> builder += "product.${Schema.Product.ROW_UPDATED} DESC,"
-                SortOrder.ADDED -> builder += "product.${Schema.Product.ROW_ADDED} DESC,"
+                // A daily scan can give thousands of entries the same timestamp.
+                // Preserve the signed catalog's ordering by rating count in that case.
+                SortOrder.UPDATED -> builder += "product.${Schema.Product.ROW_UPDATED} DESC, product.rowid,"
+                SortOrder.ADDED -> builder += "product.${Schema.Product.ROW_ADDED} DESC, product.rowid,"
                 else -> Unit
             }::class
             builder += "product.${Schema.Product.ROW_NAME} COLLATE LOCALIZED ASC"
@@ -893,7 +901,7 @@ object Database {
                     )
                     db.execSQL(
                         "INSERT INTO ${Schema.Product.name} SELECT * " +
-                            "FROM ${Schema.Product.temporaryName}",
+                            "FROM ${Schema.Product.temporaryName} ORDER BY rowid",
                     )
                     db.execSQL(
                         "INSERT INTO ${Schema.Category.name} SELECT * " +

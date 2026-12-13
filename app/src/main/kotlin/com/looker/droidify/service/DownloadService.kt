@@ -44,9 +44,12 @@ import com.looker.droidify.utility.notifications.createInstallNotification
 import com.looker.droidify.utility.notifications.installNotification
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -115,6 +118,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
         val release: Release,
         val url: String,
         val authentication: String,
+        val directDownload: Boolean,
         val isUpdate: Boolean = false,
     ) {
         val notificationTag: String
@@ -145,12 +149,9 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
                 release = release,
                 url = release.getDownloadUrl(repository),
                 authentication = repository.authentication,
+                directDownload = release.isDirectDownload(repository, packageName),
                 isUpdate = isUpdate,
             )
-            if (Cache.getReleaseFile(this@DownloadService, release.cacheFileName).exists()) {
-                lifecycleScope.launch { publishSuccess(task) }
-                return
-            }
             cancelTasks(packageName)
             cancelCurrentTask(packageName)
             notificationManager?.cancel(
@@ -277,7 +278,8 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
     }
 
     private fun showNotificationInstall(task: Task) {
-        val intent = Intent(this, MainActivity::class.java)
+        val intent = Intent()
+            .setClassName(this, MainActivity.INSTALL_NOTIFICATION)
             .setAction(MainActivity.ACTION_INSTALL)
             .setData("package:${task.packageName}".toUri())
             .putExtra(MainActivity.EXTRA_CACHE_FILE_NAME, task.release.cacheFileName)
@@ -442,22 +444,40 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
         target: File,
     ) = launch {
         try {
+            val releaseFile = Cache.getReleaseFile(this@DownloadService, task.release.cacheFileName)
+            val releaseValidator = ReleaseFileValidator(
+                context = this@DownloadService,
+                packageName = task.packageName,
+                release = task.release,
+                directDownload = task.directDownload,
+            )
+            if (releaseFile.isFile) {
+                if (releaseValidator.validate(releaseFile) is ValidationResult.Valid) {
+                    publishSuccess(task)
+                    return@launch
+                }
+                releaseFile.delete()
+            }
             val response = downloader.downloadToFile(
                 url = task.url,
                 target = target,
                 headers = { if (task.authentication.isNotEmpty()) authentication(task.authentication) },
             ) { read, total ->
                 yield()
+                if (task.directDownload &&
+                    ((total?.value ?: 0L) > RuStoreArchive.MAX_BYTES || read.value > RuStoreArchive.MAX_BYTES)
+                ) {
+                    target.delete()
+                    throw IOException("Archive exceeds the download limit")
+                }
                 updateCurrentState(State.Downloading(task.packageName, read, total))
             }
 
             when (response) {
                 is NetworkResponse.Success -> {
-                    val releaseValidator = ReleaseFileValidator(
-                        context = this@DownloadService,
-                        packageName = task.packageName,
-                        release = task.release,
-                    )
+                    if (task.directDownload) {
+                        withContext(Dispatchers.IO) { RuStoreArchive.unpack(target) }
+                    }
                     val result = releaseValidator.validate(target)
                     if (result is ValidationResult.Invalid) {
                         target.delete()
@@ -465,11 +485,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
                         showErrorNotification(task, could_not_validate_FORMAT, result.message)
                         return@launch
                     }
-                    val releaseFile = Cache.getReleaseFile(
-                        this@DownloadService,
-                        task.release.cacheFileName,
-                    )
-                    target.renameTo(releaseFile)
+                    if (!target.renameTo(releaseFile)) throw IOException("Could not store APK")
                     publishSuccess(task)
                 }
 
@@ -490,6 +506,10 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
                     showErrorNotification(task, could_not_download_FORMAT, description)
                 }
             }
+        } catch (_: IOException) {
+            target.delete()
+            updateCurrentState(State.Error(task.packageName))
+            showErrorNotification(task, could_not_validate_FORMAT, getString(stringRes.file_format_error_DESC))
         } finally {
             lock.withLock { currentTask = null }
             handleDownload()

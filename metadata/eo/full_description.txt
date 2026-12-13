@@ -1,11 +1,3 @@
-Funkcioj:
+Per GoyimStore vi povas serĉi apojn en RuStore kaj aldoni deponejojn de F-Droid. La servilo ĉiutage kontrolas ĝisdatigojn.
 
-• Foliumado kaj instalado de aplikaĵoj de deponejoj F-Droid
-• Aŭtomata fona ĝisdatigo de aplikaĵoj
-• Multaj metodoj por instalado (Session, administranto, Shizuku)
-• Aldonado de propraj deponejoj per unu frapeto
-• Funkcias tute senrete post komenca sinkronigado
-
-Disponebla en 63 lingvoj, inkluzive la angla, la germana, la franca, la hispana kaj la ĉina.
-
-Rajtocedita libera programo, licencita per permesilo GPLv3+.
+Traktu ĉiun version el RuStore kiel fermitkodan programon, eĉ se la fontkodo estas publika. Ni ne kontrolis, ĉu la APK-dosiero kongruas kun tiu fontkodo. Ĝi povas enhavi malican kodon.

@@ -10,7 +10,7 @@ import com.looker.droidify.model.Repository
 import com.looker.droidify.network.Downloader
 import com.looker.droidify.network.NetworkResponse
 import com.looker.droidify.network.header.authentication
-import com.looker.droidify.network.header.etag
+import com.looker.droidify.network.header.ifNoneMatch
 import com.looker.droidify.network.header.ifModifiedSince
 import com.looker.droidify.utility.common.SdkCheck
 import com.looker.droidify.utility.common.cache.Cache
@@ -42,6 +42,7 @@ object RepositoryUpdater {
         val contentName: String,
     ) {
         INDEX_V1("index-v1.jar", "index-v1.json"),
+        CATALOG("catalog.jar", "catalog.json"),
     }
 
     enum class ErrorType {
@@ -100,7 +101,11 @@ object RepositoryUpdater {
         context = context,
         repository = repository,
         unstable = unstable,
-        indexTypes = listOf(IndexType.INDEX_V1),
+        indexTypes = if (repository.isGoyimStore) {
+            listOf(IndexType.CATALOG, IndexType.INDEX_V1)
+        } else {
+            listOf(IndexType.INDEX_V1)
+        },
         callback = callback,
     )
 
@@ -114,11 +119,8 @@ object RepositoryUpdater {
         val indexType = indexTypes[0]
         when (val request = downloadIndex(context, repository, indexType, callback)) {
             is Result.Error -> {
-                val result = request.data
-                    ?: return@withContext Result.Error(request.exception, false)
-
-                request.data.file.delete()
-                if (result.statusCode == 404 && indexTypes.isNotEmpty()) {
+                request.data?.file?.delete()
+                if (request.data?.statusCode == 404 && indexTypes.size > 1) {
                     update(
                         context = context,
                         repository = repository,
@@ -127,12 +129,7 @@ object RepositoryUpdater {
                         callback = callback,
                     )
                 } else {
-                    Result.Error(
-                        UpdateException(
-                            ErrorType.HTTP,
-                            "Invalid response: HTTP ${result.statusCode}",
-                        ),
-                    )
+                    Result.Error(request.exception, false)
                 }
             }
 
@@ -174,7 +171,7 @@ object RepositoryUpdater {
             target = file,
             headers = {
                 ifModifiedSince(repository.lastModified)
-                etag(repository.entityTag)
+                ifNoneMatch(repository.entityTag)
                 authentication(repository.authentication)
             },
         ) { read, total ->
@@ -209,6 +206,7 @@ object RepositoryUpdater {
                                 errorType = errorType,
                                 message = "Failed with Status: ${result.statusCode}",
                             ),
+                            IndexFile(false, "", "", result.statusCode, file),
                         )
                     }
 
@@ -235,144 +233,161 @@ object RepositoryUpdater {
         var rollback = true
         return synchronized(updaterLock) {
             try {
-                val jarFile = JarFile(file, true)
-                val indexEntry = jarFile.getEntry(indexType.contentName) as JarEntry
-                val total = indexEntry.size
-                Database.UpdaterAdapter.createTemporaryTable()
-                val features = context.packageManager.systemAvailableFeatures
-                    .asSequence().map { it.name }.toSet() + setOf("android.hardware.touchscreen")
+                val catalog = indexType == IndexType.CATALOG
+                require(!catalog || repository.isGoyimStore)
+                JarFile(file, true).use { jarFile ->
+                    val indexEntry = jarFile.getJarEntry(indexType.contentName)
+                        ?: throw UpdateException(ErrorType.PARSING, "Missing index entry")
+                    val total = indexEntry.size
+                    Database.UpdaterAdapter.createTemporaryTable()
+                    val features = context.packageManager.systemAvailableFeatures
+                        .asSequence().map { it.name }.toSet() + setOf("android.hardware.touchscreen")
 
-                var changedRepository: Repository? = null
+                    var changedRepository: Repository? = null
 
-                try {
-                    val unmergedProducts = mutableListOf<Product>()
-                    val unmergedReleases = mutableListOf<Pair<String, List<Release>>>()
-                    IndexMerger(mergerFile).use { indexMerger ->
-                        jarFile.getInputStream(indexEntry).getProgress {
-                            callback(Stage.PROCESS, it, total)
-                        }.use { entryStream ->
-                            IndexV1Parser.parse(
-                                repository.id,
-                                entryStream,
-                                object : IndexV1Parser.Callback {
-                                    override fun onRepository(
-                                        mirrors: List<String>,
-                                        name: String,
-                                        description: String,
-                                        version: Int,
-                                        timestamp: Long,
-                                    ) {
-                                        changedRepository = repository.update(
-                                            mirrors,
-                                            name,
-                                            description,
-                                            version,
-                                            lastModified,
-                                            entityTag,
-                                            timestamp,
-                                        )
-                                    }
-
-                                    override fun onProduct(product: Product) {
-                                        if (Thread.interrupted()) {
-                                            throw InterruptedException()
-                                        }
-                                        unmergedProducts += product
-                                        if (unmergedProducts.size >= 50) {
-                                            indexMerger.addProducts(unmergedProducts)
-                                            unmergedProducts.clear()
-                                        }
-                                    }
-
-                                    override fun onReleases(
-                                        packageName: String,
-                                        releases: List<Release>,
-                                    ) {
-                                        if (Thread.interrupted()) {
-                                            throw InterruptedException()
-                                        }
-                                        unmergedReleases += Pair(packageName, releases)
-                                        if (unmergedReleases.size >= 50) {
-                                            indexMerger.addReleases(unmergedReleases)
-                                            unmergedReleases.clear()
-                                        }
-                                    }
-                                },
-                            )
-
-                            if (Thread.interrupted()) {
-                                throw InterruptedException()
-                            }
-                            if (unmergedProducts.isNotEmpty()) {
-                                indexMerger.addProducts(unmergedProducts)
+                    try {
+                        val unmergedProducts = mutableListOf<Product>()
+                        val unmergedReleases = mutableListOf<Pair<String, List<Release>>>()
+                        // Each native catalog row contains its release, so avoid writing
+                        // a second copy of the complete catalog just to join two tables.
+                        val merger = if (catalog) null else IndexMerger(mergerFile)
+                        merger.use { indexMerger ->
+                            fun flushProducts() {
+                                if (indexMerger != null) {
+                                    indexMerger.addProducts(unmergedProducts)
+                                } else {
+                                    Database.UpdaterAdapter.putTemporary(
+                                        unmergedProducts.map { transformProduct(it, features, unstable) },
+                                    )
+                                }
                                 unmergedProducts.clear()
                             }
-                            if (unmergedReleases.isNotEmpty()) {
-                                indexMerger.addReleases(unmergedReleases)
-                                unmergedReleases.clear()
-                            }
-                            var progress = 0
-                            indexMerger.forEach(repository.id, 50) { products, totalCount ->
+                            var reported = 0L
+                            jarFile.getInputStream(indexEntry).getProgress {
+                                if (it - reported >= 256 * 1024 || it == total) {
+                                    reported = it
+                                    callback(Stage.PROCESS, it, total)
+                                }
+                            }.use { entryStream ->
+                                IndexV1Parser.parse(
+                                    repository.id,
+                                    entryStream,
+                                    object : IndexV1Parser.Callback {
+                                        override fun onRepository(
+                                            mirrors: List<String>,
+                                            name: String,
+                                            description: String,
+                                            version: Int,
+                                            timestamp: Long,
+                                        ) {
+                                            changedRepository = repository.update(
+                                                mirrors,
+                                                name,
+                                                description,
+                                                version,
+                                                lastModified,
+                                                entityTag,
+                                                timestamp,
+                                            )
+                                        }
+
+                                        override fun onProduct(product: Product) {
+                                            if (Thread.interrupted()) {
+                                                throw InterruptedException()
+                                            }
+                                            unmergedProducts += product
+                                            if (unmergedProducts.size >= 500) flushProducts()
+                                        }
+
+                                        override fun onReleases(
+                                            packageName: String,
+                                            releases: List<Release>,
+                                        ) {
+                                            if (Thread.interrupted()) {
+                                                throw InterruptedException()
+                                            }
+                                            unmergedReleases += Pair(packageName, releases)
+                                            if (unmergedReleases.size >= 50) {
+                                                requireNotNull(indexMerger).addReleases(unmergedReleases)
+                                                unmergedReleases.clear()
+                                            }
+                                        }
+                                    },
+                                    catalog = catalog,
+                                )
+
                                 if (Thread.interrupted()) {
                                     throw InterruptedException()
                                 }
-                                progress += products.size
-                                callback(
-                                    Stage.MERGE,
-                                    progress.toLong(),
-                                    totalCount.toLong(),
-                                )
-                                Database.UpdaterAdapter.putTemporary(
-                                    products
-                                        .map { transformProduct(it, features, unstable) },
-                                )
+                                if (unmergedProducts.isNotEmpty()) flushProducts()
+                                if (unmergedReleases.isNotEmpty()) {
+                                    requireNotNull(indexMerger).addReleases(unmergedReleases)
+                                    unmergedReleases.clear()
+                                }
+                                var progress = 0
+                                indexMerger?.forEach(repository.id, 50) { products, totalCount ->
+                                    if (Thread.interrupted()) {
+                                        throw InterruptedException()
+                                    }
+                                    progress += products.size
+                                    callback(
+                                        Stage.MERGE,
+                                        progress.toLong(),
+                                        totalCount.toLong(),
+                                    )
+                                    Database.UpdaterAdapter.putTemporary(
+                                        products
+                                            .map { transformProduct(it, features, unstable) },
+                                    )
+                                }
                             }
                         }
+                    } finally {
+                        mergerFile.delete()
                     }
-                } finally {
-                    mergerFile.delete()
-                }
 
-                val workRepository = changedRepository ?: repository
-                if (workRepository.timestamp < repository.timestamp) {
-                    throw UpdateException(
-                        ErrorType.VALIDATION,
-                        "New index is older than current index:" +
-                            " ${workRepository.timestamp} < ${repository.timestamp}",
-                    )
-                }
-
-                val fingerprint = indexEntry.codeSigner.certificate.fingerprint()?.value?.uppercase()
-                    ?: throw UpdateException(
-                        ErrorType.VALIDATION,
-                        "No or invalid fingerprint found, invalid repo index",
-                    )
-
-                val commitRepository = if (!workRepository.fingerprint.equals(
-                        fingerprint,
-                        ignoreCase = true,
-                    )
-                ) {
-                    if (workRepository.fingerprint.isNotEmpty()) {
+                    val workRepository = changedRepository
+                        ?: throw UpdateException(ErrorType.PARSING, "Missing repository metadata")
+                    if (workRepository.timestamp < repository.timestamp) {
                         throw UpdateException(
                             ErrorType.VALIDATION,
-                            "Certificate fingerprints do not match",
+                            "New index is older than current index:" +
+                                " ${workRepository.timestamp} < ${repository.timestamp}",
                         )
                     }
 
-                    workRepository.copy(fingerprint = fingerprint)
-                } else {
-                    workRepository
+                    val fingerprint = indexEntry.codeSigner.certificate.fingerprint()?.value?.uppercase()
+                        ?: throw UpdateException(
+                            ErrorType.VALIDATION,
+                            "No or invalid fingerprint found, invalid repo index",
+                        )
+
+                    val commitRepository = if (!workRepository.fingerprint.equals(
+                            fingerprint,
+                            ignoreCase = true,
+                        )
+                    ) {
+                        if (workRepository.fingerprint.isNotEmpty()) {
+                            throw UpdateException(
+                                ErrorType.VALIDATION,
+                                "Certificate fingerprints do not match",
+                            )
+                        }
+
+                        workRepository.copy(fingerprint = fingerprint)
+                    } else {
+                        workRepository
+                    }
+                    if (Thread.interrupted()) {
+                        throw InterruptedException()
+                    }
+                    callback(Stage.COMMIT, 0, null)
+                    synchronized(cleanupLock) {
+                        Database.UpdaterAdapter.finishTemporary(commitRepository, true)
+                    }
+                    rollback = false
+                    true
                 }
-                if (Thread.interrupted()) {
-                    throw InterruptedException()
-                }
-                callback(Stage.COMMIT, 0, null)
-                synchronized(cleanupLock) {
-                    Database.UpdaterAdapter.finishTemporary(commitRepository, true)
-                }
-                rollback = false
-                true
             } catch (e: Exception) {
                 throw when (e) {
                     is UpdateException, is InterruptedException -> e

@@ -1,0 +1,1 @@
+First release with a signed repository, daily RuStore checks, downloads on demand and a warning for every RuStore build.

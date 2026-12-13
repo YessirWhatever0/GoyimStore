@@ -1,11 +1,5 @@
-Features:
+GoyimStore is an independent fork of Droid-ify. Browse the public RuStore catalog, search by name or package ID, and check for updates. The signed GoyimStore repository is enabled by default. You can also add other F-Droid repositories.
 
-• Browse and install apps from F-Droid repositories
-• Automatic app updates in the background 
-• Multiple installation methods (Session, Root, Shizuku)
-• Add custom repositories with one tap
-• Works completely offline after initial sync
+The server checks for new versions daily. GoyimStore downloads most apps directly from RuStore and checks the package ID, version and signing certificate. Automatic updates are off by default.
 
-Available in 63 languages including English, German, French, Spanish, and Chinese.
-
-Copylefted libre software, licensed GPLv3+.
+Treat every RuStore build as closed source, even if the developer publishes the source code. We have not verified that the APK matches that code. It may contain malicious code. Review the publisher and permissions before installing.

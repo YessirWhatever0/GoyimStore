@@ -1,1 +1,1 @@
-Übersichtlicher F-Droid-Client
+Apps in RuStore und signierten F-Droid-Paketquellen suchen

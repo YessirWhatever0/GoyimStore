@@ -22,6 +22,7 @@ class FavouriteFragmentAdapter(
     class ViewHolder(binding: ProductItemBinding) : RecyclerView.ViewHolder(binding.root) {
         val icon = binding.icon
         val name = binding.name
+        val buildWarning = binding.buildWarning
         val summary = binding.summary
         val version = binding.status
     }
@@ -61,6 +62,7 @@ class FavouriteFragmentAdapter(
         val installedVersion = item.installedVersion.nullIfEmpty()
 
         val repository: Repository? = repositories[item.repositoryId]
+        holder.buildWarning.isVisible = repository?.isRuStoreApp(item.packageName) == true
         holder.name.text = item.name
         holder.summary.isVisible = item.summary.isNotEmpty()
         holder.summary.text = item.summary

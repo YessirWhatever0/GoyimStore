@@ -125,4 +125,17 @@ class OkHttpDownloaderTest {
         )
         assertIs<NetworkResponse.Error.Http>(response)
     }
+
+    @Test
+    fun `replace partial content if a server ignores Range`() = runTest {
+        val file = File.createTempFile("test", "partial")
+        try {
+            file.writeText("old partial content")
+            val response = downloader.downloadToFile(url("/success"), target = file)
+            assertIs<NetworkResponse.Success>(response)
+            assertEquals("success", file.readText())
+        } finally {
+            file.delete()
+        }
+    }
 }

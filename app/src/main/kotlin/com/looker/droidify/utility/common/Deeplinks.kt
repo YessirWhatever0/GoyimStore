@@ -1,14 +1,16 @@
 package com.looker.droidify.utility.common
 
 import android.content.Intent
+import android.net.Uri
 import com.looker.droidify.utility.common.extension.get
 
-const val LEGACY_HOST = "droidify.eu.org"
-
-const val PERSONAL_HOST = "droidify.app"
+const val STORE_HOST = "goyimstore.whtwr.me"
 
 fun shareUrl(packageName: String, repoAddress: String) =
-    "https://droidify.app/app/?id=$packageName&repo_address=$repoAddress"
+    Uri.Builder().scheme("https").authority(STORE_HOST).path("/app/")
+        .appendQueryParameter("id", packageName)
+        .appendQueryParameter("repo_address", repoAddress)
+        .build().toString()
 
 private val httpScheme = arrayOf("http", "https")
 private val fdroidRepoScheme = arrayOf("fdroidrepo", "fdroidrepos")
@@ -62,9 +64,7 @@ fun Intent.deeplinkType(): DeeplinkType? {
 
         in httpScheme -> {
             when (data.host) {
-                PERSONAL_HOST,
-                LEGACY_HOST,
-                -> {
+                STORE_HOST -> {
                     val repoAddress = data["repo_address"]
                     if (data.path == "/app/") {
                         val packageName = data["id"]?.nullIfEmpty()
@@ -73,6 +73,10 @@ fun Intent.deeplinkType(): DeeplinkType? {
                     } else {
                         invalidDeeplink("Unknown intent path: ${data.path}, Data: $data")
                     }
+                }
+
+                "www.rustore.ru" if data.pathSegments.take(2) == listOf("catalog", "app") -> {
+                    data.pathSegments.getOrNull(2)?.let { DeeplinkType.AppDetail(it) }
                 }
 
                 in supportedExternalHosts -> {

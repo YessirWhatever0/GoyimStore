@@ -1,0 +1,70 @@
+:root {
+  color-scheme: dark;
+  --ink: #102343;
+  --mint: #61e7d7;
+  --gold: #ffbe64;
+  --soft: #c1d0e3;
+  --rule: #36506e;
+  font: 17px/1.5 system-ui, sans-serif;
+  background: #0a1932;
+  color: #f9fcff;
+}
+* { box-sizing: border-box }
+body { margin: auto; width: min(91%, 930px); padding: 1.6rem 0 }
+header, .brand, .intro, .actions, .copyrow, form { display: flex; align-items: center }
+header, .intro, .copyrow { justify-content: space-between }
+header { padding-bottom: 1.3rem; border-bottom: 1px solid var(--rule) }
+a, button { color: var(--mint); font-weight: 650; text-decoration: none }
+a:hover, button:hover, summary:hover { text-decoration: underline }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0 }
+button, summary { cursor: pointer; color: var(--mint); font-weight: 600 }
+button:disabled { cursor: wait; opacity: .7 }
+.brand { color: white; font-size: 1.28rem; font-weight: 750; letter-spacing: -.045em; gap: .55rem }
+.source, small, summary, .status, footer { font-size: .86rem }
+.intro { padding: clamp(2.2rem, 6vw, 4rem) 0; gap: 2rem }
+h1, h2, h3, figure, p { margin: 0 }
+h1 { font-size: clamp(2.7rem, 6.7vw, 4.65rem); line-height: 1.04; letter-spacing: -.054em }
+h1 span, .status { color: var(--mint) }
+p, small, footer, figcaption, details { color: var(--soft) }
+p { max-width: 57ch; margin: .95rem 0 1.25rem }
+.actions { flex-wrap: wrap; gap: .75rem; margin-bottom: .6rem }
+.button { display: inline-block; border-radius: .75rem; background: var(--mint); color: var(--ink); font-weight: 700; padding: .8rem 1.15rem; line-height: 1.4 }
+.button:hover { background: white; text-decoration: none }
+.secondary { color: white; background: var(--ink); box-shadow: inset 0 0 0 1px var(--rule) }
+.secondary:hover { color: var(--ink) }
+figure { margin-right: 1.2rem; text-align: center; flex: none }
+figure img { width: 184px; height: auto; background: white; border-radius: 1rem }
+figcaption { font-size: .9rem; margin-top: .4rem }
+.repo { border: 1px solid var(--rule); border-radius: 1rem; padding: 1.2rem; background: var(--ink) }
+.copyrow { flex-wrap: wrap; gap: .55rem; margin-bottom: .5rem; font-size: .92rem }
+code { overflow-wrap: anywhere }
+summary { color: var(--soft) }
+.sync { font-size: .88rem; max-width: none; margin: .55rem 0 }
+.warning { color: var(--gold); font-size: .84rem; font-weight: 600 }
+details[open] summary { margin-bottom: .6rem }
+details p { margin-bottom: 0 }
+aside { border-left: 3px solid var(--gold); margin: 1.75rem 0 2rem; color: #ffe6c0; padding: .1rem 0 .1rem 1rem; font-size: .94rem }
+aside strong { color: var(--gold) }
+h2 { font-size: 1.8rem; letter-spacing: -.04em }
+#catalog { scroll-margin-top: 1rem }
+#catalog > p { max-width: 77ch; margin-top: .35rem }
+form { gap: .65rem; margin: 1.2rem 0 }
+input { flex: 1; min-width: 0; background: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); border-radius: .75rem; padding: .75rem 1rem }
+article { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem 1rem; padding: 1.1rem 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere }
+article img { border-radius: 12px }
+article details { grid-column: 2 / -1; font-size: .92rem }
+article details p { margin: .55rem 0; max-width: 77ch }
+article details code { font-size: .83rem }
+h3 { font-size: 1.08rem }
+footer { margin-top: 2.4rem; padding: 1.3rem 0; border-top: 1px solid var(--rule) }
+@media (max-width: 675px) {
+  :root { font-size: 16px }
+  figure { display: none }
+  body { padding-top: 1rem }
+  .source { font-size: .8rem }
+  article { gap: .65rem; grid-template-columns: auto 1fr }
+  article > button, .download { grid-column: 2; justify-self: start }
+  .button { padding-inline: .95rem }
+  .repo { padding: .9rem }
+}

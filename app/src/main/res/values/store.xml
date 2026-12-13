@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="rustore_warning_title">Treat as closed source</string>
+    <string name="rustore_warning_body">This RuStore build may contain malicious code. Its source has not been verified.</string>
+    <string name="rustore_warning_detail">RuStore builds may contain malicious code. Even when source code is public, GoyimStore has not verified that these APKs match it. A valid signature does not guarantee safety.\n\nOnly continue if you trust the publisher. Review the permissions Android requests.</string>
+    <string name="rustore_sensitive_permissions">Declares sensitive permissions. Review the permissions below.</string>
+    <string name="rustore_continue">Continue</string>
+</resources>

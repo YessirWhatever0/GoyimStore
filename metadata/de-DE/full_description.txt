@@ -1,11 +1,3 @@
-Features:
+Mit GoyimStore kannst du RuStore durchsuchen und F-Droid-Paketquellen hinzufügen. Der Server sucht täglich nach Updates.
 
-• Apps aus F-Droid-Paketquellen durchsuchen und installieren
-• Automatische App-Updates im Hintergrund 
-• Zahlreiche Installationsmethoden (Session, Root, Shizuku)
-• Benutzerdefinierte Paketquellen mit einem Fingertipp hinzufügen
-• Nach der ersten Synchronisierung vollständig offline nutzbar
-
-Verfügbar in 63 Sprachen, darunter Englisch, Deutsch, Französisch, Spanisch und Chinesisch.
-
-Copylefted-Freie Software, lizenziert unter GPLv3+.
+Behandle alle Pakete aus RuStore wie Closed-Source-Software, auch wenn der Quellcode öffentlich ist. Wir haben die Übereinstimmung der APK mit dem Quellcode nicht geprüft. Sie kann Schadcode enthalten.

@@ -45,7 +45,7 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.INFINITE
 
 @HiltAndroidApp
-class Droidify : Application(), SingletonImageLoader.Factory, Configuration.Provider {
+class GoyimStore : Application(), SingletonImageLoader.Factory, Configuration.Provider {
 
     private val parentJob = SupervisorJob()
     private val appScope = CoroutineScope(Dispatchers.Default + parentJob)

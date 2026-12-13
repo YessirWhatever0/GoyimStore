@@ -15,12 +15,12 @@ import java.io.InputStream
 object OemRepositoryParser {
 
     private val paths = arrayOf(
-        // Droid-ify specific paths
-        "/system/etc/com.looker.droidify",
-        "/product/etc/com.looker.droidify",
-        "/vendor/etc/com.looker.droidify",
-        "/odm/etc/com.looker.droidify",
-        "/oem/etc/com.looker.droidify",
+        // GoyimStore paths
+        "/system/etc/me.whtwr.goyimstore",
+        "/product/etc/me.whtwr.goyimstore",
+        "/vendor/etc/me.whtwr.goyimstore",
+        "/odm/etc/me.whtwr.goyimstore",
+        "/oem/etc/me.whtwr.goyimstore",
         // General paths
         "/system/etc/org.fdroid.fdroid",
         "/product/etc/org.fdroid.fdroid",
