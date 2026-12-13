@@ -401,6 +401,7 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
             viewModel.installPackage(
                 state.currentItem.packageName,
                 state.currentItem.release.cacheFileName,
+                state.currentItem.ruStoreBuild,
             )
         }
     }

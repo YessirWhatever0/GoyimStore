@@ -1,0 +1,1 @@
+RuStore updates, downloads and installation notifications now carry the closed-source warning. The Android installer identifies GoyimStore as the source. The build records the fork’s Git revision.

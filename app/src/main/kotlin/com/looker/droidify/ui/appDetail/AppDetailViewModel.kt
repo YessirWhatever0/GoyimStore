@@ -122,11 +122,12 @@ class AppDetailViewModel @Inject constructor(
         }
     }
 
-    fun installPackage(packageName: String, fileName: String) {
+    fun installPackage(packageName: String, fileName: String, ruStoreBuild: Boolean) {
         viewModelScope.launch {
             val installItem = InstallItem(
                 packageName = packageName.toPackageName(),
                 installFileName = fileName,
+                ruStoreBuild = ruStoreBuild,
             )
             installer install installItem
         }

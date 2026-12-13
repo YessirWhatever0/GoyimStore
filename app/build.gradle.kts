@@ -20,8 +20,8 @@ android {
     defaultConfig {
         applicationId = "me.whtwr.goyimstore"
         minSdk = 23
-        versionName = "1.0.0"
-        versionCode = 1
+        versionName = "1.0.1"
+        versionCode = 2
 
         testInstrumentationRunner = "com.looker.droidify.TestRunner"
     }

@@ -17,6 +17,13 @@ if [[ "${1:-}" != --sign-only ]]; then
 fi
 mkdir -p dist
 unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
+if revision=$(git rev-parse --verify HEAD 2>/dev/null); then
+    metadata=$(unzip -p "$unsigned" META-INF/version-control-info.textproto)
+    if [[ "$metadata" != *"revision: \"$revision\""* ]]; then
+        echo "The unsigned APK belongs to another revision. Rebuild with ./release.sh." >&2
+        exit 1
+    fi
+fi
 "$tools/apksigner" sign --ks "$keys/client.p12" --ks-key-alias client \
     --ks-pass "file:$keys/client.pass" --v4-signing-enabled false \
     --out dist/GoyimStore.apk "$unsigned"

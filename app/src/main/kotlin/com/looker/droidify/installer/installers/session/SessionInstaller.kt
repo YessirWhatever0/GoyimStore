@@ -13,6 +13,7 @@ import com.looker.droidify.data.model.PackageName
 import com.looker.droidify.installer.installers.Installer
 import com.looker.droidify.installer.model.InstallItem
 import com.looker.droidify.installer.model.InstallState
+import com.looker.droidify.utility.common.Constants.EXTRA_RUSTORE_BUILD
 import com.looker.droidify.utility.common.SdkCheck
 import com.looker.droidify.utility.common.cache.Cache
 import com.looker.droidify.utility.common.sdkAbove
@@ -22,7 +23,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 class SessionInstaller(private val context: Context) : Installer {
 
     private val installer = context.packageManager.packageInstaller
-    private val intent = Intent(context, SessionInstallerReceiver::class.java)
 
     companion object {
         private val flags = if (SdkCheck.isSnowCake) PendingIntent.FLAG_MUTABLE else 0
@@ -70,6 +70,8 @@ class SessionInstaller(private val context: Context) : Installer {
                 }
             }
 
+            val intent = Intent(context, SessionInstallerReceiver::class.java)
+                .putExtra(EXTRA_RUSTORE_BUILD, installItem.ruStoreBuild)
             val pendingIntent = PendingIntent.getBroadcast(context, id, intent, flags)
 
             if (cont.isActive) activeSession.commit(pendingIntent.intentSender)
@@ -79,7 +81,8 @@ class SessionInstaller(private val context: Context) : Installer {
     @SuppressLint("MissingPermission")
     override suspend fun uninstall(packageName: PackageName) =
         suspendCancellableCoroutine { cont ->
-            intent.putExtra(SessionInstallerReceiver.ACTION_UNINSTALL, true)
+            val intent = Intent(context, SessionInstallerReceiver::class.java)
+                .putExtra(SessionInstallerReceiver.ACTION_UNINSTALL, true)
             val pendingIntent = PendingIntent.getBroadcast(context, -1, intent, flags)
 
             installer.uninstall(packageName.name, pendingIntent.intentSender)

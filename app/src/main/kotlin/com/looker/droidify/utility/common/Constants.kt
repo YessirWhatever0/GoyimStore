@@ -1,6 +1,8 @@
 package com.looker.droidify.utility.common
 
 object Constants {
+    const val EXTRA_RUSTORE_BUILD = "me.whtwr.goyimstore.extra.RUSTORE_BUILD"
+
     const val NOTIFICATION_CHANNEL_SYNCING = "syncing"
     const val NOTIFICATION_CHANNEL_UPDATES = "updates"
     const val NOTIFICATION_CHANNEL_DOWNLOADING = "downloading"

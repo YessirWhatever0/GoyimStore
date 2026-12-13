@@ -33,6 +33,7 @@ import com.looker.droidify.ui.repository.RepositoriesFragment
 import com.looker.droidify.ui.repository.RepositoryFragment
 import com.looker.droidify.ui.settings.SettingsFragment
 import com.looker.droidify.ui.tabsFragment.TabsFragment
+import com.looker.droidify.utility.common.Constants
 import com.looker.droidify.utility.common.DeeplinkType
 import com.looker.droidify.utility.common.SdkCheck
 import com.looker.droidify.utility.common.deeplinkType
@@ -280,6 +281,7 @@ class MainActivity : AppCompatActivity() {
                     val installItem = InstallItem(
                         packageName = packageName.toPackageName(),
                         installFileName = cacheFile,
+                        ruStoreBuild = intent.getBooleanExtra(Constants.EXTRA_RUSTORE_BUILD, false),
                     )
                     lifecycleScope.launch { installer install installItem }
                 }

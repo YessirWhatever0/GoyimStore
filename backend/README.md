@@ -97,7 +97,7 @@ Preparation returns HTTP 202 while queued or being signed, HTTP 200 after public
 
 Prepare a client signing identity on a trusted build machine. Keep `client.p12` (alias `client`) and `client.pass` in `$HOME/.local/share/goyimstore` or set `GOYIMSTORE_CLIENT_KEYS`. The app and keystore passwords must match. The existing client already has a key. Only create a key for a new identity.
 
-From the project root, build and sign the release locally. Pass the intended version code and checksum to the server. Increment the version code whenever the APK changes.
+Increment the version code whenever the APK changes. Commit the release changes before building so the Git revision embedded in the APK points to the correct sources. From the project root, build and sign the release locally. Pass the intended version code and checksum to the server.
 
 ```sh
 ./release.sh

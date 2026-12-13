@@ -126,6 +126,7 @@ class UnarchiveWorker @AssistedInject constructor(
                 PackageName(packageName),
                 result.currentItem.release.cacheFileName,
                 unarchiveId,
+                ruStoreBuild = result.currentItem.ruStoreBuild,
             ),
         )
         Result.success()

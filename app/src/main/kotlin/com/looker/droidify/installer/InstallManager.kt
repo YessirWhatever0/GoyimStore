@@ -90,6 +90,7 @@ class InstallManager(
                     notification = context.createInstallNotification(
                         appName = item.packageName.name,
                         state = InstallState.Installing,
+                        ruStoreBuild = item.ruStoreBuild,
                     ),
                 )
                 val settings = settingsRepository.getInitial()

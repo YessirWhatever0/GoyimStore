@@ -89,7 +89,11 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
 
         data class Error(val name: String) : State(name)
         data class Cancel(val name: String) : State(name)
-        data class Success(val name: String, val release: Release) : State(name)
+        data class Success(
+            val name: String,
+            val release: Release,
+            val ruStoreBuild: Boolean,
+        ) : State(name)
     }
 
     data class DownloadState(
@@ -119,6 +123,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
         val url: String,
         val authentication: String,
         val directDownload: Boolean,
+        val ruStoreBuild: Boolean,
         val isUpdate: Boolean = false,
     ) {
         val notificationTag: String
@@ -150,6 +155,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
                 url = release.getDownloadUrl(repository),
                 authentication = repository.authentication,
                 directDownload = release.isDirectDownload(repository, packageName),
+                ruStoreBuild = repository.isRuStoreApp(packageName),
                 isUpdate = isUpdate,
             )
             cancelTasks(packageName)
@@ -272,6 +278,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
                 .setOnlyAlertOnce(true)
                 .setContentIntent(intent)
                 .setContentTitle(getString(titleRes, task.name))
+                .setSubText(task.warning())
                 .setContentText(description)
                 .build(),
         )
@@ -283,12 +290,14 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
             .setAction(MainActivity.ACTION_INSTALL)
             .setData("package:${task.packageName}".toUri())
             .putExtra(MainActivity.EXTRA_CACHE_FILE_NAME, task.release.cacheFileName)
+            .putExtra(Constants.EXTRA_RUSTORE_BUILD, task.ruStoreBuild)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             .toPendingIntent(this)
         val notification = createInstallNotification(
             appName = task.name,
             state = InstallState.Pending,
             autoCancel = true,
+            ruStoreBuild = task.ruStoreBuild,
         ) {
             setContentIntent(intent)
         }
@@ -301,7 +310,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
     private suspend fun publishSuccess(task: Task) {
         val currentInstaller = settingsRepository.getInitial().installerType
         updateCurrentQueue { add("") }
-        updateCurrentState(State.Success(task.packageName, task.release))
+        updateCurrentState(State.Success(task.packageName, task.release, task.ruStoreBuild))
         val autoInstallWithSessionInstaller =
             SdkCheck.canAutoInstall(task.release.targetSdkVersion) &&
                 currentInstaller == InstallerType.SESSION &&
@@ -315,6 +324,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
             val installItem = InstallItem(
                 packageName = task.packageName.toPackageName(),
                 installFileName = task.release.cacheFileName,
+                ruStoreBuild = task.ruStoreBuild,
             )
             installer install installItem
         }
@@ -382,9 +392,14 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
         )
     }
 
+    private fun Task.warning() =
+        if (ruStoreBuild) getString(stringRes.rustore_notification_warning) else null
+
     private fun NotificationCompat.Builder.downloadingNotificationContent(
         state: State,
     ): NotificationCompat.Builder? {
+        // The builder is reused across downloads from different repositories.
+        setSubText(currentTask?.task?.warning())
         return when (state) {
             is State.Connecting -> {
                 setContentTitle(getString(stringRes.downloading_FORMAT, currentTask!!.task.name))

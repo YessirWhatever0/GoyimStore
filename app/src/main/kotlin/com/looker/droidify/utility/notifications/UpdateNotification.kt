@@ -7,20 +7,38 @@ import android.view.ContextThemeWrapper
 import androidx.core.app.NotificationCompat
 import com.looker.droidify.MainActivity
 import com.looker.droidify.R
+import com.looker.droidify.database.Database
 import com.looker.droidify.model.ProductItem
+import com.looker.droidify.model.Repository
 import com.looker.droidify.utility.common.Constants
 import com.looker.droidify.utility.common.SdkCheck
 import com.looker.droidify.utility.common.extension.getColorFromAttr
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.R as AndroidR
 
 private const val MAX_UPDATE_NOTIFICATION = 5
 
-fun updatesAvailableNotification(
+suspend fun updatesAvailableNotification(
     context: Context,
     productItems: List<ProductItem>,
+) = withContext(Dispatchers.IO) {
+    val repositories = Database.RepositoryAdapter.getAll().associateBy { it.id }
+    buildUpdatesNotification(context, productItems, repositories)
+}
+
+internal fun buildUpdatesNotification(
+    context: Context,
+    productItems: List<ProductItem>,
+    repositories: Map<Long, Repository>,
 ) = NotificationCompat
     .Builder(context, Constants.NOTIFICATION_CHANNEL_UPDATES)
     .setSmallIcon(R.drawable.ic_new_releases)
+    .apply {
+        if (productItems.any { repositories[it.repositoryId]?.isRuStoreApp(it.packageName) == true }) {
+            setSubText(context.getString(R.string.rustore_notification_warning))
+        }
+    }
     .setContentTitle(context.getString(R.string.new_updates_available))
     .setContentText(
         context.resources.getQuantityString(
@@ -44,7 +62,13 @@ fun updatesAvailableNotification(
     .setStyle(
         NotificationCompat.InboxStyle().also {
             for (productItem in productItems.take(MAX_UPDATE_NOTIFICATION)) {
-                it.addLine("${productItem.name} ${productItem.version}")
+                val label = "${productItem.name} ${productItem.version}"
+                val repository = repositories[productItem.repositoryId]
+                if (repository?.isRuStoreApp(productItem.packageName) == true) {
+                    it.addLine("${context.getString(R.string.rustore_warning_title)} · $label")
+                } else {
+                    it.addLine(label)
+                }
             }
             if (productItems.size > MAX_UPDATE_NOTIFICATION) {
                 val summary =

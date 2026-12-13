@@ -36,6 +36,7 @@ fun Context.createInstallNotification(
     state: InstallState,
     isUninstall: Boolean = false,
     autoCancel: Boolean = true,
+    ruStoreBuild: Boolean = false,
     block: NotificationCompat.Builder.() -> Unit = {},
 ): Notification {
     return NotificationCompat
@@ -81,6 +82,13 @@ fun Context.createInstallNotification(
             }
             setContentTitle(title)
             setContentText(text)
+            if (ruStoreBuild && !isUninstall) {
+                setSubText(getString(R.string.rustore_notification_warning))
+                if (state == InstallState.Pending) {
+                    val warning = getString(R.string.rustore_warning_body)
+                    setStyle(NotificationCompat.BigTextStyle().bigText("$warning\n$text"))
+                }
+            }
             block()
         }
         .build()
