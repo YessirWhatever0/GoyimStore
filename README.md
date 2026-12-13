@@ -38,6 +38,8 @@ The repository signing certificate has this SHA-256 fingerprint.
 
 In Droid-ify, return to the main screen and tap **Sync repositories**. The URL can appear in place of the name until the first successful sync. Reopen **Repositories** to see GoyimStore and the G icon.
 
+In F-Droid, open the app listing and expand **This app has anti-features**. F-Droid 2.0.3 displays the custom warning names and descriptions. Droid-ify 0.7.8 shows the plain-text warning and its built-in anti-feature labels. GoyimStore puts the warning above the install button and asks for confirmation.
+
 Mir Pay (`ru.nspk.mirpay`) is the test package. The standard F-Droid indexes contain only APKs for which the backend has obtained and checked the exact bytes. To add another free app, [find it on the website](https://goyimstore.whtwr.me/#catalog), select **Add to repo**, wait for the signed index, then sync your client. This publishes that package to the shared repository.
 
 ## What the repository checks

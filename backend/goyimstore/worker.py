@@ -4,6 +4,7 @@ import logging
 import time
 from contextlib import closing
 
+from . import media
 from .apk import Cache
 from .rustore import SIGNER, RuStore, package_name
 from .storage import REQUESTS, connect
@@ -98,7 +99,7 @@ def work(db, cache, api):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cache, api = Cache(), RuStore()
-    next_maintenance = 0
+    next_maintenance = next_media = 0
     with closing(connect()) as db:
         while True:
             consume(db, cache)
@@ -106,6 +107,8 @@ def main():
                 maintain(db, cache)
                 next_maintenance = time.monotonic() + 30
             if not work(db, cache, api):
+                if time.monotonic() >= next_media and not media.refresh_one(db):
+                    next_media = time.monotonic() + 15
                 time.sleep(1)
 
 

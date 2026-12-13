@@ -13,6 +13,7 @@ import zipfile
 from contextlib import closing
 from pathlib import Path
 
+from . import media
 from .storage import CLIENT, CLIENT_DIR, KEYS, REPO, STATE, connect
 from .warnings import FEATURES, MIR_PAY, warned_description, warnings_for
 
@@ -136,7 +137,8 @@ def localized(value):
     return {"en-US": value}
 
 
-def as_v2(app, apk):
+def as_v2(app, apk, images=None):
+    images = images or {}
     metadata = {
         k: app[k]
         for k in (
@@ -157,14 +159,17 @@ def as_v2(app, apk):
     for locale, texts in app.get("localized", {}).items():
         if texts.get("description"):
             metadata.setdefault("description", {})[locale] = texts["description"]
-    if app.get("icon"):
-        metadata["icon"] = localized({"name": "/icons/" + app["icon"]})
+    icon = images.get("/icons/" + app.get("icon", ""))
+    if icon:
+        metadata["icon"] = localized(icon)
     locale = app.get("localized", {}).get("en-US", {})
     if locale.get("phoneScreenshots"):
         prefix = f"/{app['packageName']}/en-US/phoneScreenshots/"
-        metadata["screenshots"] = {
-            "phone": localized([{"name": prefix + name} for name in locale["phoneScreenshots"]])
-        }
+        shots = [
+            images[prefix + name] for name in locale["phoneScreenshots"] if prefix + name in images
+        ]
+        if shots:
+            metadata["screenshots"] = {"phone": localized(shots)}
     manifest = {
         "versionName": apk["versionName"],
         "versionCode": apk["versionCode"],
@@ -186,7 +191,7 @@ def as_v2(app, apk):
     return {"metadata": metadata, "versions": {apk["hash"]: version}}
 
 
-def write_indexes(work, stamp, entries):
+def write_indexes(work, stamp, entries, images):
     repo = repository(stamp)
     data = {
         "repo": repo,
@@ -202,14 +207,17 @@ def write_indexes(work, stamp, entries):
         name={"en-US": repo["name"], "ru": repo["name"]},
         description={"en-US": DESCRIPTION, "ru": DESCRIPTION_RU},
         antiFeatures=FEATURES,
-        icon=localized({"name": "/icons/icon.png"}),
+        icon=localized(images["/icons/icon.png"]),
         categories={
             tag: {"name": localized(tag)}
             for tag in sorted({c for app, _ in entries for c in app.get("categories", [])})
         },
     )
     body = encode(
-        {"repo": repo2, "packages": {app["packageName"]: as_v2(app, apk) for app, apk in entries}}
+        {
+            "repo": repo2,
+            "packages": {app["packageName"]: as_v2(app, apk, images) for app, apk in entries},
+        }
     )
     (work / "index-v2.json").write_bytes(body)
     entry = {
@@ -307,9 +315,11 @@ def publish(db, force=False):
     client = client_entry()
     if client:
         entries.append(client)
-    revision = hashlib.sha256(
+    catalog_revision = hashlib.sha256(
         encode([REPO, DESCRIPTION, DESCRIPTION_RU, FEATURES, entries])
     ).hexdigest()
+    images = media.files(db, STATIC / "icon.png")
+    revision = hashlib.sha256(encode([catalog_revision, images])).hexdigest()
     old = {r["name"]: r for r in db.execute("SELECT * FROM publications")}
     stamp = max(int(time.time() * 1000), max((r["timestamp"] + 1 for r in old.values()), default=0))
     files = [
@@ -329,7 +339,7 @@ def publish(db, force=False):
     ):
         with tempfile.TemporaryDirectory(dir=STATE) as folder:
             work = Path(folder)
-            write_indexes(work, stamp, entries)
+            write_indexes(work, stamp, entries, images)
             (work / "fingerprint").write_text(fingerprint() + "\n")
             for filename in files:
                 (work / filename).replace(PUBLIC / filename)
@@ -346,7 +356,7 @@ def publish(db, force=False):
         LOG.info("Signed %d F-Droid releases with %s", len(entries), fingerprint())
 
     generation = db.execute("SELECT revision FROM revisions WHERE name='catalog'").fetchone()
-    key = f"{CATALOG_FORMAT}-{revision}-{generation[0] if generation else 0}"
+    key = f"{CATALOG_FORMAT}-{catalog_revision}-{generation[0] if generation else 0}"
     if (
         not force
         and "catalog" in old

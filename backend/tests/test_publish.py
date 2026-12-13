@@ -6,7 +6,7 @@ import zipfile
 import pytest
 from conftest import NOW, PACKAGE, SIGNER
 
-from goyimstore import client, publish, storage
+from goyimstore import client, media, publish, storage
 from goyimstore.warnings import MIR_PAY, warned_description, warnings_for
 
 
@@ -42,7 +42,7 @@ def test_oss_upstream_still_receives_build_warnings(available):
     assert release["signer"] == SIGNER
 
 
-def test_sign_real_indexes_and_detect_metadata_changes(db, available, http, tmp_path):
+def test_sign_real_indexes_and_detect_metadata_changes(db, available, http, tmp_path, monkeypatch):
     keys = tmp_path / "keys"
     password = keys / "repo.pass"
     password.write_text("ephemeral-test-password\n")
@@ -100,6 +100,14 @@ def test_sign_real_indexes_and_detect_metadata_changes(db, available, http, tmp_
     assert entry["index"]["size"] == len(index)
     data = json.loads(index)
     assert data["repo"]["name"]["ru"] == "GoyimStore"
+    icon = http.get("/fdroid/repo/icons/icon.png").data
+    assert data["repo"]["icon"]["en-US"] == {
+        "name": "/icons/icon.png",
+        "size": len(icon),
+        "sha256": hashlib.sha256(icon).hexdigest(),
+    }
+    assert "icon" not in data["packages"][PACKAGE]["metadata"]
+    assert "screenshots" not in data["packages"][PACKAGE]["metadata"]
     version = data["packages"][PACKAGE]["versions"][sha]
     assert set(version["antiFeatures"]) == {
         "ClosedSourceBuild",
@@ -115,6 +123,24 @@ def test_sign_real_indexes_and_detect_metadata_changes(db, available, http, tmp_
     assert http.get("/api/v1/status").json["verifiedRuStore"] == 1
     assert http.get("/api/v1/apps/" + PACKAGE).json["status"] == "published"
     assert http.get("/fdroid/repo/index-v1.jar").status_code == 200
+    monkeypatch.setattr(
+        media, "measure", lambda url: (hashlib.sha256(url.encode()).hexdigest(), len(url))
+    )
+    assert media.refresh_one(db) and media.refresh_one(db)
+    assert not media.refresh_one(db)
+    publish.publish(db)
+    public_v2 = json.loads((public / "index-v2.json").read_bytes())
+    metadata = public_v2["packages"][PACKAGE]["metadata"]
+    for image, url in [
+        (metadata["icon"]["en-US"], available["icon"]),
+        (metadata["screenshots"]["phone"]["en-US"][0], json.loads(available["screenshots"])[0]),
+    ]:
+        assert http.get("/fdroid/repo" + image["name"]).location == url
+        assert image["sha256"] == hashlib.sha256(url.encode()).hexdigest()
+        assert image["size"] == len(url)
+    # Artwork changes must not rebuild the larger companion catalog.
+    new_stamps = dict(db.execute("SELECT name,timestamp FROM publications"))
+    assert new_stamps["catalog"] == stamps["catalog"] and new_stamps["fdroid"] > stamps["fdroid"]
     with db:
         db.execute("UPDATE apps SET status='signer_changed'")
         storage.changed(db)

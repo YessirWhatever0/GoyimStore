@@ -70,6 +70,8 @@ The first command tracks one package. The second also prepares it. The last chec
 
 F-Droid v1 uses `index-v1.jar`. F-Droid v2 uses a signed `entry.jar` containing the SHA-256 and length of `index-v2.json`. Every APK in those indexes has a real SHA-256 and size. The publisher signs with `jarsigner` and checks each JAR before replacing public files. It never modifies or re-signs RuStore APKs.
 
+The v2 index also signs the digest and size of each referenced image. The cache worker streams icons and screenshots for prepared releases when idle and records their hashes. It discards the image bytes and retries failed images after an hour. Until then the publisher omits any unverified images from v2. F-Droid 2.0.3 can preview an index with missing image hashes but rejects it on sync. Check that the **Show apps** screen is populated after adding a repository.
+
 The separate `catalog.jar` is for GoyimStore. It carries a signed package, version and signer for each eligible release. A direct download uses a version-specific `.rustore` path that redirects to a short-lived URL on RuStore's CDN. The app extracts a single APK from a wrapper if necessary and checks it against the signed metadata. RuStore's archive checksum cannot substitute for an APK SHA-256. A direct browser download bypasses the app's checks.
 
 For standard F-Droid clients the cache worker checks the source archive, runs `apksigner verify` and reads the package name, version and manifest with `aapt`. It refuses changed releases, unexpected signing keys, multiple APKs and expansion bundles. The worker can reject paid apps, split-only packages or archives larger than 3 GB even if metadata is available.
