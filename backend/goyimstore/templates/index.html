@@ -27,7 +27,7 @@
           {% if client %}<a class="button" href="/GoyimStore.apk">Download GoyimStore ↓</a>{% endif %}
           <a class="button {% if client %}secondary{% endif %}" href="{{ deep_link }}">Add to F-Droid</a>
         </div>
-        {% if client %}<small>Version {{ client.versionName }} · {{ "%.1f"|format(client.size / 1000000) }} MB · Android 6+</small>{% endif %}
+        {% if client %}<small>Version {{ client.versionName }} · {{ "%.1f"|format(client.size / 1000000) }} MB · Android 6+ · <a href="/GoyimStore.apk.sha256">SHA-256</a></small>{% endif %}
       </div>
       <figure><img src="/repo.svg" width="158" height="158" alt="QR code for the repository with its signing fingerprint"><figcaption>Scan to add the repo</figcaption></figure>
     </section>
@@ -50,7 +50,24 @@
         <input aria-label="App name or package ID" type="search" name="q" minlength="2" maxlength="210" placeholder="Mir Pay or ru.nspk.mirpay" required value="{{ term }}">
         <button type="submit" class="button">Search</button>
       </form>
-      {% if term and not apps %}<p>No matching apps. Try another name or package ID.</p>{% endif %}
+      {% if show_client and client %}
+      <article>
+        <img src="/static/icon.png" width="52" height="52" alt="">
+        <div>
+          <h3>GoyimStore</h3>
+          <small>{{ client.packageName }} · Version {{ client.versionName }}</small>
+          <div class="status">Built by GoyimStore · <a href="https://github.com/YessirWhatever0/GoyimStore">Source code ↗</a></div>
+        </div>
+        <a class="download" href="/GoyimStore.apk">APK ↓</a>
+        <details>
+          <summary>Signing certificate and checksum</summary>
+          <p>Signing certificate (SHA-256)</p>
+          <code>{{ client.signer }}</code>
+          <p>APK (SHA-256)</p>
+          <code>{{ client.hash }}</code>
+        </details>
+      </article>
+      {% elif term and not apps %}<p>No matching apps. Try another name or package ID.</p>{% endif %}
       {% for item in apps %}
       <article data-package="{{ item.package }}">
         <img src="{{ item.icon or '/static/icon.png' }}" width="52" height="52" loading="lazy" alt="">
@@ -67,13 +84,14 @@
           {% if item.warnings.get('SensitivePermissions') %}<p>{{ item.warnings.SensitivePermissions['en-US'] }}</p>{% endif %}
           <p>Expected signing certificate (SHA-256)</p>
           <code>{{ item.signer }}</code>
+          {% if item.sha256 %}<p>Repository APK (SHA-256)</p><code>{{ item.sha256 }}</code>{% endif %}
           <p>RuStore may return an APK or a ZIP archive. The direct link bypasses the repository’s APK checks. Verify the package, version and signing certificate before installing.</p>
           <a href="{{ item.archiveUrl }}" rel="noreferrer">Download from RuStore ↗</a>
         </details>
       </article>
       {% endfor %}
     </section>
-    <footer>GoyimStore is an independent fork of <a href="https://github.com/Droid-ify/client">Droid-ify</a>. It is unaffiliated with RuStore or F-Droid.</footer>
+    <footer><a href="/api/v1/status">Repository status</a> · GoyimStore is an independent fork of <a href="https://github.com/Droid-ify/client">Droid-ify</a>. It is unaffiliated with RuStore or F-Droid.</footer>
   </main>
 </body>
 </html>

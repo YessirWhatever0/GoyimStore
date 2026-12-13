@@ -203,6 +203,18 @@ def release():
     )
 
 
+@app.get("/GoyimStore.apk.sha256")
+def release_checksum():
+    current = client_release()
+    if not current:
+        abort(404)
+    return app.response_class(
+        f"{current['hash']}  GoyimStore.apk\n",
+        mimetype="text/plain",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
 @app.get("/.well-known/assetlinks.json")
 def asset_links():
     return [
@@ -254,6 +266,7 @@ def home():
         apps=matches,
         term=term,
         client=client_release(),
+        show_client=term.casefold() in {"goyimstore", CLIENT},
     )
 
 

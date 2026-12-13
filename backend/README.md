@@ -89,6 +89,7 @@ The cache limit is 20,000,000,000 bytes, including space reserved for an in-prog
 | `POST /api/v1/apps/{package}/prepare` | Queue an available APK for the shared F-Droid repository. Send the header `X-GoyimStore: prepare`. |
 | `GET /fdroid/repo/{sha256}.apk` | Content-addressed APK with byte ranges and conditional requests |
 | `GET /GoyimStore.apk` | Current first-party client |
+| `GET /GoyimStore.apk.sha256` | SHA-256 checksum of that client in `sha256sum` format |
 
 Preparation returns HTTP 202 while queued or being signed, HTTP 200 after publication, HTTP 409 during a failure cooldown, or HTTP 429 when busy. Poll the app's GET endpoint until its status is `published`. Requests are bounded, deduplicated and limited at Traefik. A public request can add an eligible package to the shared repository, but cannot supply an arbitrary URL or APK.
 

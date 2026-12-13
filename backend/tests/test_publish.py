@@ -162,11 +162,17 @@ def test_client_signer_is_separate_and_version_must_increase(tmp_path, monkeypat
 
     monkeypatch.setattr(client, "inspect", inspect)
     assert http.get("/GoyimStore.apk").status_code == 404
+    assert http.get("/GoyimStore.apk.sha256").status_code == 404
     sha = client.install(path, 1, directory)
     assert client.install(path, 1, directory) == sha
     app, apk = publish.client_entry()
     assert "antiFeatures" not in publish.as_v2(app, apk)["versions"][sha]
     assert http.get("/GoyimStore.apk").data == b"client"
+    assert http.get("/GoyimStore.apk.sha256").text == f"{sha}  GoyimStore.apk\n"
+    for route in ["/app/?id=" + storage.CLIENT, "/?q=GoyimStore"]:
+        response = http.get(route)
+        assert sha in response.text and "Built by GoyimStore" in response.text
+        assert "No matching apps" not in response.text
     assert http.get("/fdroid/repo/" + sha + ".apk").data == b"client"
     path.write_bytes(b"new")
     with pytest.raises(ValueError):
